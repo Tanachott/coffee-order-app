@@ -1,12 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { Coffee, Gift, House, Sparkles, UserRound } from 'lucide-react'
+import { Coffee, House, Sparkles, UserRound } from 'lucide-react'
 import { useStore } from '../store'
 
 const tabs = [
   { to: '/', label: 'หน้าแรก', Icon: House },
   { to: '/menu', label: 'เมนู', Icon: Coffee },
   { to: '/rewards', label: 'สะสมแต้ม', Icon: Sparkles },
-  { to: '/gift', label: 'ของขวัญ', Icon: Gift },
   { to: '/account', label: 'ฉัน', Icon: UserRound },
 ]
 
@@ -21,7 +20,7 @@ export default function BottomNav() {
           to={to}
           end={to === '/'}
           className={({ isActive }) =>
-            `relative flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm transition-all ${
+            `relative flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm transition-all ${
               isActive ? 'bg-clay text-white' : 'text-cream/60'
             }`
           }

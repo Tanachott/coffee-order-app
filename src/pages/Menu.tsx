@@ -4,13 +4,16 @@ import { MapPin, Plus, Search, ShoppingBag, Tag, X } from 'lucide-react'
 import { useStore } from '../store'
 import { categories, products, promo, stores } from '../data'
 import Drink from '../components/Drink'
+import ProductSheet from '../components/ProductSheet'
+import type { Product } from '../data'
 
 export default function Menu() {
-  const { state, setMode, setStore, addToCart, notify, cartCount, cartTotal } = useStore()
+  const { state, setMode, setStore, cartCount } = useStore()
   const nav = useNavigate()
   const [cat, setCat] = useState<string>('all')
   const [query, setQuery] = useState('')
   const [pickStore, setPickStore] = useState(false)
+  const [selected, setSelected] = useState<Product | null>(null)
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -75,10 +78,10 @@ export default function Menu() {
       </div>
 
       {/* รายการสินค้าแบบแถวแนวนอน */}
-      <ul className="mt-4 space-y-3 px-6">
+      <ul className={`mt-4 space-y-3 px-6 ${cartCount > 0 ? 'pb-20' : ''}`}>
         {list.length === 0 && <p className="py-12 text-center text-espresso-soft">ไม่พบเมนูที่ค้นหา</p>}
         {list.map((p) => (
-          <li key={p.id} className="flex items-center gap-4 rounded-3xl bg-white p-3 shadow-soft">
+          <li key={p.id} onClick={() => setSelected(p)} className="flex cursor-pointer items-center gap-4 rounded-3xl bg-white p-3 shadow-soft transition active:scale-[.98]">
             <div className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-cream-deep">
               <Drink colors={p.colors} hot={p.hot} bakery={p.category === 'bakery'} className="h-16 w-16" />
             </div>
@@ -90,7 +93,7 @@ export default function Menu() {
               <p className="truncate text-xs text-espresso-soft">{p.desc}</p>
               <p className="mt-1 font-semibold text-clay">฿{p.price}</p>
             </div>
-            <button aria-label={`เพิ่ม ${p.name}`} onClick={() => { addToCart(p.id); notify(`เพิ่ม ${p.name} แล้ว`) }}
+            <button aria-label={`เลือก ${p.name}`} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-espresso text-cream transition active:scale-90">
               <Plus size={20} />
             </button>
@@ -98,13 +101,7 @@ export default function Menu() {
         ))}
       </ul>
 
-      {cartCount > 0 && (
-        <button onClick={() => nav('/cart')}
-          className="sticky bottom-24 mx-6 mt-4 flex w-[calc(100%-3rem)] items-center justify-between rounded-2xl bg-clay px-5 py-3.5 text-white shadow-soft">
-          <span>ดูตะกร้า ({cartCount})</span>
-          <span className="font-semibold">฿{cartTotal.toFixed(0)}</span>
-        </button>
-      )}
+      <ProductSheet product={selected} onClose={() => setSelected(null)} />
     </div>
   )
 }

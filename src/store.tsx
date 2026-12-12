@@ -1,7 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { products } from './data'
+import { products, toppings } from './data'
 
-type CartLine = { productId: string; qty: number }
+export type CartOptions = {
+  sweetness?: string
+  ice?: string
+  toppings: string[] // id ของท็อปปิ้ง
+  note: string
+}
+export type CartLine = CartOptions & { key: string; productId: string; qty: number }
 type Mode = 'pickup' | 'delivery'
 
 type State = {
@@ -14,6 +20,7 @@ type State = {
   cart: CartLine[]
   mode: Mode
   store: string
+  lastChoice: { sweetness?: string; ice?: string } // จำความหวาน/น้ำแข็งที่เลือกล่าสุด ใช้เป็นค่าเริ่มต้นครั้งต่อไป
 }
 
 const initial: State = {
@@ -26,9 +33,20 @@ const initial: State = {
   cart: [],
   mode: 'pickup',
   store: 'สาขาสยาม',
+  lastChoice: {},
 }
 
-const KEY = 'mellow-state-v1'
+const KEY = 'mellow-state-v2'
+
+// ราคาต่อแก้ว = ราคาเมนู + ท็อปปิ้ง
+export function unitPrice(productId: string, toppingIds: string[]) {
+  const base = products.find((p) => p.id === productId)?.price ?? 0
+  return base + toppingIds.reduce((s, id) => s + (toppings[id]?.price ?? 0), 0)
+}
+
+// เมนูเดียวกันที่ตัวเลือกเหมือนกันจะรวมเป็นบรรทัดเดียว
+const lineKey = (productId: string, o: CartOptions) =>
+  [productId, o.sweetness ?? '', o.ice ?? '', [...o.toppings].sort().join('+'), o.note.trim()].join('|')
 
 function useStoreValue() {
   const [state, setState] = useState<State>(() => {
@@ -55,7 +73,7 @@ function useStoreValue() {
   const checkedInToday = state.lastCheckIn === today
 
   const cartCount = state.cart.reduce((s, l) => s + l.qty, 0)
-  const cartTotal = state.cart.reduce((s, l) => s + (products.find((p) => p.id === l.productId)?.price ?? 0) * l.qty, 0)
+  const cartTotal = state.cart.reduce((s, l) => s + unitPrice(l.productId, l.toppings) * l.qty, 0)
 
   return useMemo(
     () => ({
@@ -68,22 +86,25 @@ function useStoreValue() {
       setMode: (mode: Mode) => setState((s) => ({ ...s, mode })),
       setStore: (store: string) => setState((s) => ({ ...s, store })),
       setName: (userName: string) => setState((s) => ({ ...s, userName })),
-      addPoints: (n: number) => setState((s) => ({ ...s, points: s.points + n })),
       topUp: (amount: number) => setState((s) => ({ ...s, balance: s.balance + amount })),
-      addToCart: (productId: string) =>
+      addPoints: (n: number) => setState((s) => ({ ...s, points: s.points + n })),
+      addToCart: (productId: string, qty: number, opts: CartOptions) =>
         setState((s) => {
-          const line = s.cart.find((l) => l.productId === productId)
-          const cart = line
-            ? s.cart.map((l) => (l.productId === productId ? { ...l, qty: l.qty + 1 } : l))
-            : [...s.cart, { productId, qty: 1 }]
-          return { ...s, cart }
+          const key = lineKey(productId, opts)
+          const exists = s.cart.some((l) => l.key === key)
+          const cart = exists
+            ? s.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l))
+            : [...s.cart, { ...opts, note: opts.note.trim(), key, productId, qty }]
+          const lastChoice = {
+            sweetness: opts.sweetness ?? s.lastChoice.sweetness,
+            ice: opts.ice ?? s.lastChoice.ice,
+          }
+          return { ...s, cart, lastChoice }
         }),
-      changeQty: (productId: string, delta: number) =>
+      changeQty: (key: string, delta: number) =>
         setState((s) => ({
           ...s,
-          cart: s.cart
-            .map((l) => (l.productId === productId ? { ...l, qty: l.qty + delta } : l))
-            .filter((l) => l.qty > 0),
+          cart: s.cart.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0),
         })),
       checkout: () =>
         setState((s) => ({ ...s, cart: [], stamps: Math.min(10, s.stamps + cartCount), points: s.points + Math.floor(cartTotal / 25) })),

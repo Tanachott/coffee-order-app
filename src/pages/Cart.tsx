@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Minus, Plus } from 'lucide-react'
-import { useStore } from '../store'
-import { products, promo } from '../data'
+import { useStore, unitPrice } from '../store'
+import { products, promo, toppings } from '../data'
 import TopBar from '../components/TopBar'
 import Drink from '../components/Drink'
 
@@ -39,19 +39,22 @@ export default function Cart() {
           <ul className="space-y-3">
             {state.cart.map((l) => {
               const p = products.find((x) => x.id === l.productId)!
+              const details = [l.sweetness, l.ice, ...l.toppings.map((t) => toppings[t]?.name)].filter(Boolean).join(' · ')
               return (
-                <li key={l.productId} className="flex items-center gap-3 rounded-3xl bg-white p-3 shadow-soft">
-                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-cream-deep">
+                <li key={l.key} className="flex items-start gap-3 rounded-3xl bg-white p-3 shadow-soft">
+                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-cream-deep">
                     <Drink colors={p.colors} hot={p.hot} bakery={p.category === 'bakery'} className="h-12 w-12" />
                   </span>
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{p.name}</p>
-                    <p className="text-sm text-clay">฿{p.price}</p>
+                    {details && <p className="text-xs text-espresso-soft">{details}</p>}
+                    {l.note && <p className="text-xs italic text-espresso-soft">“{l.note}”</p>}
+                    <p className="mt-1 text-sm text-clay">฿{unitPrice(l.productId, l.toppings) * l.qty}</p>
                   </div>
-                  <div className="flex items-center gap-2 rounded-2xl bg-cream-deep p-1">
-                    <button onClick={() => changeQty(p.id, -1)} className="grid h-8 w-8 place-items-center rounded-xl bg-white"><Minus size={16} /></button>
+                  <div className="flex shrink-0 items-center gap-2 self-center rounded-2xl bg-cream-deep p-1">
+                    <button aria-label="ลด" onClick={() => changeQty(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-xl bg-white"><Minus size={16} /></button>
                     <span className="w-5 text-center">{l.qty}</span>
-                    <button onClick={() => changeQty(p.id, 1)} className="grid h-8 w-8 place-items-center rounded-xl bg-espresso text-cream"><Plus size={16} /></button>
+                    <button aria-label="เพิ่ม" onClick={() => changeQty(l.key, 1)} className="grid h-8 w-8 place-items-center rounded-xl bg-espresso text-cream"><Plus size={16} /></button>
                   </div>
                 </li>
               )

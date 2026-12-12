@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ChevronRight, CircleHelp, FileText, Gift, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
+  ChevronRight, CircleHelp, FileText, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
   type LucideIcon,
 } from 'lucide-react'
 import { useStore } from '../store'
@@ -16,7 +16,6 @@ const groups: { title: string; items: Item[] }[] = [
       { label: 'ประวัติออเดอร์', Icon: Receipt, tone: 'bg-clay-soft text-clay', to: '/cart' },
       { label: 'แต้มและภารกิจ', Icon: Sparkles, tone: 'bg-sage-soft text-sage', to: '/rewards' },
       { label: 'คูปองของฉัน', Icon: Ticket, tone: 'bg-clay-soft text-clay', to: '/rewards' },
-      { label: 'บัตรของขวัญ', Icon: Gift, tone: 'bg-sage-soft text-sage', to: '/gift' },
     ],
   },
   {
