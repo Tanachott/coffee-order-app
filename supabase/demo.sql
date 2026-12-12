@@ -1,0 +1,122 @@
+-- =====================================================================
+-- โหมดเดโมสำหรับโชว์ผลงาน (รันหลัง schema.sql และสร้างผู้ใช้เดโมแล้ว)
+--   • reset_demo(): ล้างข้อมูลกลับเป็นเมนูตั้งต้น + ออเดอร์ตัวอย่าง
+--   • รีเซ็ตอัตโนมัติทุกชั่วโมงด้วย pg_cron
+--   • บัญชีเดโมเปลี่ยนรหัสผ่าน/อีเมลไม่ได้ และเพิ่มข้อมูลได้จำกัด
+-- =====================================================================
+
+-- รหัสผ่านเดโม (ต้องตรงกับ src/config.ts)
+create or replace function public.demo_password() returns text language sql immutable as $$ select 'mellowdemo' $$;
+
+-- 1) ผูกบัญชีเดโม: แก้อีเมลให้ตรงกับที่สร้างใน Authentication → Users
+insert into public.admins (user_id, is_demo)
+select id, true from auth.users where email = 'demo@mellowroast.app'
+on conflict (user_id) do update set is_demo = true;
+
+-- 2) จำกัดจำนวนข้อมูลที่บัญชีเดโมเพิ่มได้
+create or replace function public.demo_insert_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; lim int := tg_argv[0]::int;
+begin
+  if public.is_demo_admin() then
+    execute format('select count(*) from public.%I', tg_table_name) into n;
+    if n >= lim then raise exception 'บัญชีเดโมเพิ่มข้อมูลได้สูงสุด % รายการ', lim; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists demo_limit on public.products;
+create trigger demo_limit before insert on public.products for each row execute function public.demo_insert_limit(30);
+drop trigger if exists demo_limit on public.categories;
+create trigger demo_limit before insert on public.categories for each row execute function public.demo_insert_limit(10);
+drop trigger if exists demo_limit on public.toppings;
+create trigger demo_limit before insert on public.toppings for each row execute function public.demo_insert_limit(20);
+drop trigger if exists demo_limit on public.promotions;
+create trigger demo_limit before insert on public.promotions for each row execute function public.demo_insert_limit(10);
+
+-- 3) บัญชีเดโมเปลี่ยนรหัสผ่าน/อีเมลไม่ได้ (ถ้าจะเปลี่ยน ให้แก้ demo_password() แล้วรัน select public.reset_demo())
+create or replace function public.protect_demo_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- ระบบล็อกอินของ Supabase แก้ตารางนี้ในนามผู้ใช้ supabase_auth_admin จึงบล็อกทุกการแก้ที่ไม่ได้มาจาก reset_demo()
+  if session_user <> 'postgres' and exists (select 1 from public.admins where user_id = old.id and is_demo)
+     and (new.encrypted_password is distinct from old.encrypted_password or new.email is distinct from old.email) then
+    raise exception 'บัญชีเดโมเปลี่ยนรหัสผ่านหรืออีเมลไม่ได้';
+  end if;
+  return new;
+end $$;
+drop trigger if exists protect_demo_user on auth.users;
+create trigger protect_demo_user before update on auth.users for each row execute function public.protect_demo_user();
+
+-- 4) รีเซ็ตข้อมูลเดโม
+create or replace function public.reset_demo() returns void
+language plpgsql security definer set search_path = public, extensions as $fn$
+begin
+  delete from public.orders where true;
+  alter sequence public.order_no_seq restart with 1;
+  delete from public.products where true;
+  delete from public.categories where true;
+  delete from public.toppings where true;
+  delete from public.promotions where true;
+
+insert into public.toppings (id, name, price, sort_order) values
+  ('shot', 'เพิ่มช็อตกาแฟ', 15, 1), ('oat', 'เปลี่ยนเป็นนมโอ๊ต', 15, 2), ('vanilla', 'ไซรัปวานิลลา', 10, 3),
+  ('caramel', 'ซอสคาราเมล', 10, 4), ('whip', 'วิปครีม', 10, 5), ('cheese', 'ชีสโฟม', 20, 6),
+  ('pearl', 'ไข่มุกบราวน์ชูการ์', 10, 7), ('jelly', 'เยลลี่บุก', 10, 8), ('mint', 'ใบมิ้นต์สด', 5, 9),
+  ('warm', 'อุ่นร้อน', 0, 10), ('butter', 'เนยสดเพิ่ม', 10, 11), ('honey', 'ราดน้ำผึ้ง', 10, 12)
+on conflict (id) do nothing;
+
+insert into public.categories (id, name, emoji, sort_order, default_topping_ids) values
+  ('signature', 'ซิกเนเจอร์', '✨', 1, '{shot,oat,cheese,whip}'),
+  ('coffee', 'กาแฟ', '☕', 2, '{shot,oat,vanilla,caramel}'),
+  ('noncoffee', 'ไม่ใช่กาแฟ', '🥛', 3, '{whip,cheese,pearl,oat}'),
+  ('tea', 'ชา', '🍵', 4, '{pearl,cheese,whip,jelly}'),
+  ('fruity', 'ผลไม้', '🍑', 5, '{jelly,mint}'),
+  ('bakery', 'เบเกอรี่', '🥐', 6, '{warm,butter,honey}')
+on conflict (id) do nothing;
+
+insert into public.products (id, name, description, price, category_id, badge, hot, colors, topping_ids, has_sweetness, has_ice, sort_order) values
+  ('p1', 'Mellow Dirty', 'ช็อตเอสเปรสโซ่บนนมสดเย็นจัด', 79, 'signature', 'ขายดี', false, '{"#f1e6d4","#4a2c1d"}', null, true, true, 1),
+  ('p2', 'Honey Oat Latte', 'นมโอ๊ต น้ำผึ้งดอกไม้', 85, 'signature', null, false, '{"#d8b58c","#efe0c8"}', null, true, true, 2),
+  ('p3', 'Peach Cold Brew', 'โคลด์บรูว์ ชาพีช สดชื่น', 89, 'signature', 'ใหม่', false, '{"#7a4527","#f2a27c"}', '{jelly,mint,shot}', true, true, 3),
+  ('p4', 'Americano', 'เมล็ดคั่วกลาง หอมถั่วและคาราเมล', 55, 'coffee', null, false, '{"#2e1c14","#2e1c14"}', null, true, true, 4),
+  ('p5', 'Latte', 'นมสดเนียนนุ่ม', 65, 'coffee', null, true, '{"#c9a27d","#eadbc6"}', null, true, false, 5),
+  ('p6', 'Cappuccino', 'ฟองนมหนานุ่ม', 65, 'coffee', null, true, '{"#a77a56","#f5ece0"}', null, true, false, 6),
+  ('p7', 'Coconut Espresso', 'น้ำมะพร้าวกับเอสเปรสโซ่', 75, 'coffee', null, false, '{"#f3efe3","#5a3726"}', '{shot,jelly}', true, true, 7),
+  ('p8', 'Cocoa Cloud', 'โกโก้เข้มข้น ท็อปครีมชีส', 75, 'noncoffee', null, false, '{"#5c3a2a","#f7efe6"}', null, true, true, 8),
+  ('p9', 'Strawberry Milk', 'ซอสสตรอว์เบอร์รีทำเอง', 69, 'noncoffee', null, false, '{"#f3b5b5","#fbeaea"}', null, true, true, 9),
+  ('p10', 'Matcha Latte', 'มัทฉะเกรดพิธีชง', 79, 'tea', null, false, '{"#f0ecd9","#8fae6a"}', null, true, true, 10),
+  ('p11', 'Thai Tea', 'ชาไทยหอมเข้ม หวานน้อยได้', 59, 'tea', null, false, '{"#e18a43","#f5d9b8"}', null, true, true, 11),
+  ('p12', 'Yuzu Soda', 'ส้มยูซุ โซดา ใบมิ้นต์', 69, 'fruity', null, false, '{"#f6d36b","#fff6d1"}', null, true, true, 12),
+  ('p13', 'Butter Croissant', 'อบใหม่ทุกเช้า', 55, 'bakery', null, false, '{"#d9a35f","#d9a35f"}', null, false, false, 13),
+  ('p14', 'Banana Bread', 'กล้วยหอม วอลนัท', 65, 'bakery', null, false, '{"#9b6a3f","#9b6a3f"}', null, false, false, 14)
+on conflict (id) do nothing;
+
+insert into public.promotions (code, description, percent, active, show_banner) values
+  ('MELLOW20', 'ใช้โค้ด MELLOW20 ลด 20% ทั้งตะกร้า', 20, true, true)
+on conflict (code) do nothing;
+
+  -- ออเดอร์ตัวอย่างให้จอผู้จัดการไม่ว่าง
+  insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total, status, created_at) values
+    ('คุณมิว', '0811111111', 'pickup', 'สาขาสยาม', null,
+     '[{"product_id":"p1","name":"Mellow Dirty","qty":1,"unit_price":99,"sweetness":"หวานน้อย","ice":"แยกน้ำแข็ง","toppings":[{"id":"cheese","name":"ชีสโฟม","price":20}],"note":""},{"product_id":"p13","name":"Butter Croissant","qty":1,"unit_price":55,"sweetness":null,"ice":null,"toppings":[{"id":"warm","name":"อุ่นร้อน","price":0}],"note":""}]',
+     154, null, 0, 154, 'preparing', now() - interval '6 minutes'),
+    ('คุณบอส', '0822222222', 'delivery', null, '99/1 ซ.อารีย์ 2 พญาไท กทม.',
+     '[{"product_id":"p10","name":"Matcha Latte","qty":2,"unit_price":89,"sweetness":"หวานปกติ","ice":"น้ำแข็งน้อย","toppings":[{"id":"pearl","name":"ไข่มุกบราวน์ชูการ์","price":10}],"note":"ฝากไว้ที่ป้อม รปภ."}]',
+     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes'),
+    ('คุณแพร', null, 'pickup', 'สาขาอโศก', null,
+     '[{"product_id":"p4","name":"Americano","qty":1,"unit_price":55,"sweetness":"ไม่หวาน","ice":"น้ำแข็งปกติ","toppings":[],"note":""}]',
+     55, null, 0, 55, 'ready', now() - interval '12 minutes');
+
+  -- คืนรหัสผ่านบัญชีเดโม (เผื่อถูกเปลี่ยน)
+  update auth.users set encrypted_password = crypt(public.demo_password(), gen_salt('bf'))
+   where id in (select user_id from public.admins where is_demo);
+end $fn$;
+revoke all on function public.reset_demo() from public, anon, authenticated;
+
+-- 5) ตั้งเวลารีเซ็ตทุกชั่วโมง (นาทีที่ 0)
+create extension if not exists pg_cron;
+select cron.unschedule('reset-demo') where exists (select 1 from cron.job where jobname = 'reset-demo');
+select cron.schedule('reset-demo', '0 * * * *', 'select public.reset_demo()');
+
+-- รีเซ็ตครั้งแรกเลย
+select public.reset_demo();

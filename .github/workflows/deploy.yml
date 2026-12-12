@@ -29,6 +29,7 @@ jobs:
           # ตั้งใน Settings → Secrets and variables → Actions (ไม่ตั้ง = เว็บทำงานแบบโหมดทดลอง)
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_DEMO: ${{ secrets.VITE_DEMO }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

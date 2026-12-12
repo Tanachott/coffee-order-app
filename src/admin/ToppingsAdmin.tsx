@@ -3,9 +3,11 @@ import { supabase } from '../lib/supabase'
 import { fromTopping } from '../lib/db'
 import { useMenu } from '../menu'
 import type { Topping } from '../data'
+import { useAdmin } from './AdminContext'
 import { Btn, Card, Input, Toggle } from './ui'
 
 export default function ToppingsAdmin() {
+  const { isDemo } = useAdmin()
   const { toppings, reload } = useMenu()
   const [draft, setDraft] = useState<Topping>({ id: '', name: '', price: 10, active: true, sortOrder: 99 })
 
@@ -46,7 +48,7 @@ export default function ToppingsAdmin() {
             </div>
             <Input type="number" min={0} defaultValue={t.price} onBlur={(e) => Number(e.target.value) !== t.price && update(t, { price: Number(e.target.value) })} />
             <Toggle on={t.active} onChange={(v) => update(t, { active: v })} label={t.active ? 'มี' : 'หมด'} />
-            <Btn tone="danger" onClick={() => remove(t)}>ลบ</Btn>
+            {!isDemo && <Btn tone="danger" onClick={() => remove(t)}>ลบ</Btn>}
           </Card>
         ))}
       </div>

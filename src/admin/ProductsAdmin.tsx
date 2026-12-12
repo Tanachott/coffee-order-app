@@ -4,6 +4,7 @@ import { fromProduct } from '../lib/db'
 import { useMenu } from '../menu'
 import type { Product } from '../data'
 import Drink from '../components/Drink'
+import { useAdmin } from './AdminContext'
 import { Btn, Card, Field, Input, Modal, Toggle } from './ui'
 import ToppingPicker from './ToppingPicker'
 
@@ -13,6 +14,7 @@ const blank = (category: string): Product => ({
 })
 
 export default function ProductsAdmin() {
+  const { isDemo } = useAdmin()
   const { products, categories, reload } = useMenu()
   const [edit, setEdit] = useState<{ p: Product; isNew: boolean } | null>(null)
   const [q, setQ] = useState('')
@@ -123,7 +125,7 @@ export default function ProductsAdmin() {
 
             {err && <p className="text-sm text-red-700">{err}</p>}
             <div className="flex gap-2 pt-2">
-              {!edit.isNew && <Btn tone="danger" onClick={() => remove(edit.p)}>ลบเมนู</Btn>}
+              {!isDemo && !edit.isNew && <Btn tone="danger" onClick={() => remove(edit.p)}>ลบเมนู</Btn>}
               <Btn tone="clay" className="flex-1 py-3" onClick={save}>บันทึก</Btn>
             </div>
           </div>

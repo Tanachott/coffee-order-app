@@ -7,11 +7,24 @@ create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
+-- is_demo = บัญชีเดโมสำหรับโชว์ผลงาน (แก้ได้ แต่ลบข้อมูลหลักไม่ได้)
+alter table public.admins add column if not exists is_demo boolean not null default false;
 
 create or replace function public.is_admin()
 returns boolean
 language sql stable security definer set search_path = public
 as $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
+
+create or replace function public.is_demo_admin()
+returns boolean
+language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.admins where user_id = auth.uid() and is_demo) $$;
+
+-- ผู้จัดการตัวจริง (ไม่ใช่เดโม) เท่านั้นที่ลบข้อมูลได้
+create or replace function public.is_full_admin()
+returns boolean
+language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.admins where user_id = auth.uid() and not is_demo) $$;
 
 -- ---------- เมนู ----------
 create table if not exists public.categories (
@@ -104,28 +117,53 @@ create policy "admins read self" on public.admins for select using (user_id = au
 drop policy if exists "public read categories" on public.categories;
 create policy "public read categories" on public.categories for select using (true);
 drop policy if exists "admin write categories" on public.categories;
-create policy "admin write categories" on public.categories for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin insert categories" on public.categories;
+create policy "admin insert categories" on public.categories for insert with check (public.is_admin());
+drop policy if exists "admin update categories" on public.categories;
+create policy "admin update categories" on public.categories for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete categories" on public.categories;
+create policy "admin delete categories" on public.categories for delete using (public.is_full_admin());
 
 drop policy if exists "public read toppings" on public.toppings;
 create policy "public read toppings" on public.toppings for select using (active or public.is_admin());
 drop policy if exists "admin write toppings" on public.toppings;
-create policy "admin write toppings" on public.toppings for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin insert toppings" on public.toppings;
+create policy "admin insert toppings" on public.toppings for insert with check (public.is_admin());
+drop policy if exists "admin update toppings" on public.toppings;
+create policy "admin update toppings" on public.toppings for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete toppings" on public.toppings;
+create policy "admin delete toppings" on public.toppings for delete using (public.is_full_admin());
 
 drop policy if exists "public read products" on public.products;
 create policy "public read products" on public.products for select using (active or public.is_admin());
 drop policy if exists "admin write products" on public.products;
-create policy "admin write products" on public.products for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin insert products" on public.products;
+create policy "admin insert products" on public.products for insert with check (public.is_admin());
+drop policy if exists "admin update products" on public.products;
+create policy "admin update products" on public.products for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete products" on public.products;
+create policy "admin delete products" on public.products for delete using (public.is_full_admin());
 
 -- ลูกค้าเห็นเฉพาะโปรที่เป็นแบนเนอร์ (โค้ดอื่นตรวจผ่านฟังก์ชัน check_promo)
 drop policy if exists "public read banners" on public.promotions;
 create policy "public read banners" on public.promotions for select
   using ((active and show_banner and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now())) or public.is_admin());
 drop policy if exists "admin write promotions" on public.promotions;
-create policy "admin write promotions" on public.promotions for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin insert promotions" on public.promotions;
+create policy "admin insert promotions" on public.promotions for insert with check (public.is_admin());
+drop policy if exists "admin update promotions" on public.promotions;
+create policy "admin update promotions" on public.promotions for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete promotions" on public.promotions;
+create policy "admin delete promotions" on public.promotions for delete using (public.is_full_admin());
 
 -- ออเดอร์: ลูกค้าสร้างผ่าน place_order เท่านั้น, ผู้จัดการอ่าน/แก้ได้ทั้งหมด
 drop policy if exists "admin all orders" on public.orders;
-create policy "admin all orders" on public.orders for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin read orders" on public.orders;
+create policy "admin read orders" on public.orders for select using (public.is_admin());
+drop policy if exists "admin update orders" on public.orders;
+create policy "admin update orders" on public.orders for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete orders" on public.orders;
+create policy "admin delete orders" on public.orders for delete using (public.is_full_admin());
 
 -- ---------- ฟังก์ชันสำหรับลูกค้า ----------
 create or replace function public.find_promo(p_code text, p_subtotal numeric)
@@ -173,6 +211,11 @@ begin
   if p_mode = 'delivery' and coalesce(trim(p_address), '') = '' then raise exception 'กรุณาใส่ที่อยู่จัดส่ง'; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'ตะกร้าว่าง'; end if;
   if jsonb_array_length(p_items) > 50 then raise exception 'รายการมากเกินไป'; end if;
+  -- ร้านเดโม: กันสแปมออเดอร์ (ไม่เกิน 30 ออเดอร์ใน 10 นาที)
+  if exists (select 1 from public.admins a where a.is_demo)
+     and (select count(*) from public.orders o where o.created_at > now() - interval '10 minutes') >= 30 then
+    raise exception 'ร้านเดโมรับออเดอร์เต็มแล้ว ลองใหม่อีกครั้งใน 10 นาที';
+  end if;
 
   for it in select * from jsonb_array_elements(p_items) loop
     select * into prod from public.products p where p.id = it->>'product_id' and p.active;
@@ -230,6 +273,7 @@ revoke all on function public.place_order(text, text, text, text, text, jsonb, t
 grant execute on function public.place_order(text, text, text, text, text, jsonb, text) to anon, authenticated;
 grant execute on function public.check_promo(text, numeric) to anon, authenticated;
 grant execute on function public.get_order(uuid) to anon, authenticated;
+grant execute on function public.is_demo_admin() to authenticated;
 revoke all on function public.find_promo(text, numeric) from public, anon, authenticated;
 
 -- ออเดอร์ใหม่เด้งขึ้นจอผู้จัดการแบบสด (Realtime)

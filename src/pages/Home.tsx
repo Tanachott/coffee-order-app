@@ -6,6 +6,7 @@ import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
 import type { Product } from '../data'
 import { SHOP_NAME } from '../data'
+import { DEMO } from '../config'
 import { useMenu } from '../menu'
 
 function greeting() {
@@ -34,6 +35,11 @@ export default function Home() {
 
   return (
     <div className="pb-4">
+      {DEMO.enabled && window.self === window.top && (
+        <button onClick={() => nav('/admin')} className="block w-full bg-espresso px-4 py-2 text-center text-xs text-cream">
+          นี่คือเว็บตัวอย่าง · <span className="underline">ลองเข้าหน้าผู้จัดการร้าน</span>
+        </button>
+      )}
       {/* ส่วนหัว: โลโก้ + คำทักทาย */}
       <header className="flex items-center justify-between px-6 pt-7">
         <div className="flex items-center gap-2">

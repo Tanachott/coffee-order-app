@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useMenu } from '../menu'
+import { useAdmin } from './AdminContext'
 import { Btn, Card, Field, Input, Modal, Toggle } from './ui'
 
 type Promo = {
@@ -12,6 +13,7 @@ const toLocal = (iso: string | null) => (iso ? new Date(iso).toISOString().slice
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null)
 
 export default function PromosAdmin() {
+  const { isDemo } = useAdmin()
   const { reload: reloadMenu } = useMenu()
   const [list, setList] = useState<Promo[]>([])
   const [edit, setEdit] = useState<Promo | null>(null)
@@ -81,7 +83,7 @@ export default function PromosAdmin() {
             <div className="flex gap-6"><Toggle on={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label="เปิดใช้" /><Toggle on={edit.show_banner} onChange={(v) => setEdit({ ...edit, show_banner: v })} label="โชว์แบนเนอร์" /></div>
             {err && <p className="text-sm text-red-700">{err}</p>}
             <div className="flex gap-2 pt-2">
-              {edit.id && <Btn tone="danger" onClick={() => remove(edit)}>ลบ</Btn>}
+              {!isDemo && edit.id && <Btn tone="danger" onClick={() => remove(edit)}>ลบ</Btn>}
               <Btn tone="clay" className="flex-1 py-3" onClick={save}>บันทึก</Btn>
             </div>
           </div>

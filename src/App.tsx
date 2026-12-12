@@ -10,11 +10,13 @@ import MyOrders from './pages/MyOrders'
 import Toast from './components/Toast'
 import CartBar from './components/CartBar'
 import AdminApp from './admin/AdminApp'
+import Showcase from './pages/Showcase'
 
 export default function App() {
   const { pathname } = useLocation()
   // หน้าผู้จัดการ: จอกว้าง ไม่มีแถบเมนูลูกค้า
   if (pathname.startsWith('/admin')) return <AdminApp />
+  if (pathname === '/showcase') return <div className="h-full overflow-y-auto"><Showcase /></div>
 
   return (
     // กรอบมือถือ: บนจอใหญ่จะแสดงกว้างสุด 480px ตรงกลาง

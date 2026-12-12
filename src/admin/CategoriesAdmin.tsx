@@ -3,12 +3,14 @@ import { supabase } from '../lib/supabase'
 import { fromCategory } from '../lib/db'
 import { useMenu } from '../menu'
 import type { Category } from '../data'
+import { useAdmin } from './AdminContext'
 import { Btn, Card, Field, Input, Modal } from './ui'
 import ToppingPicker from './ToppingPicker'
 
 const blank: Category = { id: '', name: '', emoji: '☕', sortOrder: 99, defaultToppings: [] }
 
 export default function CategoriesAdmin() {
+  const { isDemo } = useAdmin()
   const { categories, products, reload } = useMenu()
   const [edit, setEdit] = useState<{ c: Category; isNew: boolean } | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -48,7 +50,7 @@ export default function CategoriesAdmin() {
               <p className="truncate text-xs text-espresso-soft">ท็อปปิ้ง: {c.defaultToppings.join(', ') || '—'}</p>
             </div>
             <Btn tone="ghost" onClick={() => setEdit({ c: { ...c }, isNew: false })}>แก้ไข</Btn>
-            <Btn tone="danger" onClick={() => remove(c)}>ลบ</Btn>
+            {!isDemo && <Btn tone="danger" onClick={() => remove(c)}>ลบ</Btn>}
           </Card>
         ))}
       </div>
