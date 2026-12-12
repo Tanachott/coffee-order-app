@@ -3,6 +3,6 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { @apply bg-slate-200 text-navy antialiased; -webkit-tap-highlight-color: transparent; }
+body { @apply bg-sand text-espresso antialiased; -webkit-tap-highlight-color: transparent; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import { useStore } from '../store'
 import { products, promo } from '../data'
-import PageHeader from '../components/PageHeader'
-import Cup from '../components/Cup'
-import { ChevronLeft, MinusIcon, PlusIcon } from '../components/Icons'
+import TopBar from '../components/TopBar'
+import Drink from '../components/Drink'
 
 export default function Cart() {
   const { state, changeQty, cartTotal, checkout, notify, topUp } = useStore()
@@ -16,70 +16,70 @@ export default function Cart() {
 
   const pay = () => {
     if (state.balance < total) {
-      notify('ยอดเงินไม่พอ เติมเงินให้ 500 บาทเพื่อทดลอง')
+      notify('ยอดเงินไม่พอ เติมให้ 500 บาทเพื่อทดลอง')
       topUp(500)
       return
     }
     topUp(-total)
     checkout()
-    notify('สั่งซื้อสำเร็จ! ได้รับแสตมป์และคะแนนแล้ว')
+    notify('สั่งซื้อสำเร็จ! ได้รับแสตมป์และแต้มแล้ว')
     nav('/')
   }
 
   return (
-    <div className="min-h-full bg-white pb-8">
-      <PageHeader title="ตะกร้าของฉัน" left={<button onClick={() => nav(-1)} aria-label="กลับ"><ChevronLeft /></button>} />
-      <p className="px-5 pt-4 text-sm text-slate-500">
-        {state.mode === 'pickup' ? `รับที่ร้าน · ${state.store}` : 'จัดส่งถึงที่อยู่ของฉัน'}
-      </p>
+    <div>
+      <div className="px-6 pt-6">
+        <button onClick={() => nav(-1)} aria-label="กลับ" className="grid h-10 w-10 place-items-center rounded-2xl bg-white shadow-soft"><ArrowLeft size={20} /></button>
+      </div>
+      <TopBar title="ตะกร้า" subtitle={state.mode === 'pickup' ? `รับเองที่ ${state.store}` : 'จัดส่งถึงที่อยู่ของฉัน'} />
       {state.cart.length === 0 ? (
-        <p className="p-10 text-center text-slate-400">ยังไม่มีสินค้าในตะกร้า</p>
+        <p className="p-10 text-center text-espresso-soft">ยังไม่มีสินค้าในตะกร้า</p>
       ) : (
-        <>
-          <ul className="divide-y px-5">
+        <div className="px-6">
+          <ul className="space-y-3">
             {state.cart.map((l) => {
               const p = products.find((x) => x.id === l.productId)!
               return (
-                <li key={l.productId} className="flex items-center gap-3 py-4">
-                  <span className="grid h-16 w-16 place-items-center rounded-full bg-slate-100">
-                    <Cup color={p.color} topping={p.topping} label={false} className="h-14 w-12" />
+                <li key={l.productId} className="flex items-center gap-3 rounded-3xl bg-white p-3 shadow-soft">
+                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-cream-deep">
+                    <Drink colors={p.colors} hot={p.hot} bakery={p.category === 'bakery'} className="h-12 w-12" />
                   </span>
                   <div className="flex-1">
                     <p className="font-medium">{p.name}</p>
-                    <p className="text-sm text-slate-500">฿ {p.price.toFixed(2)}</p>
+                    <p className="text-sm text-clay">฿{p.price}</p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => changeQty(p.id, -1)} className="grid h-8 w-8 place-items-center rounded-full ring-1 ring-navy"><MinusIcon /></button>
-                    <span className="w-4 text-center">{l.qty}</span>
-                    <button onClick={() => changeQty(p.id, 1)} className="grid h-8 w-8 place-items-center rounded-full bg-navy text-white"><PlusIcon /></button>
+                  <div className="flex items-center gap-2 rounded-2xl bg-cream-deep p-1">
+                    <button onClick={() => changeQty(p.id, -1)} className="grid h-8 w-8 place-items-center rounded-xl bg-white"><Minus size={16} /></button>
+                    <span className="w-5 text-center">{l.qty}</span>
+                    <button onClick={() => changeQty(p.id, 1)} className="grid h-8 w-8 place-items-center rounded-xl bg-espresso text-cream"><Plus size={16} /></button>
                   </div>
                 </li>
               )
             })}
           </ul>
-          <div className="mx-5 mt-2 flex gap-2">
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="โค้ดส่วนลด" className="h-11 flex-1 rounded-xl bg-page px-4 outline-none" />
+          <div className="mt-4 flex gap-2">
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="โค้ดส่วนลด" className="h-12 flex-1 rounded-2xl bg-white px-4 shadow-sm outline-none" />
             <button
               onClick={() => {
                 const ok = code.trim().toUpperCase() === promo.code
                 setApplied(ok)
                 notify(ok ? `ใช้โค้ดแล้ว ลด ${promo.percent}%` : 'โค้ดไม่ถูกต้อง')
               }}
-              className="rounded-xl bg-navy px-4 text-white"
+              className="rounded-2xl bg-sage px-5 text-white"
             >
-              ใช้โค้ด
+              ใช้
             </button>
           </div>
-          <dl className="mx-5 mt-5 space-y-2 text-sm">
-            <div className="flex justify-between"><dt>ยอดรวม</dt><dd>฿ {cartTotal.toFixed(2)}</dd></div>
-            {discount > 0 && <div className="flex justify-between text-latte"><dt>ส่วนลด</dt><dd>-฿ {discount.toFixed(2)}</dd></div>}
-            <div className="flex justify-between text-lg font-bold"><dt>ยอดชำระ</dt><dd>฿ {total.toFixed(2)}</dd></div>
-            <div className="flex justify-between text-slate-500"><dt>ยอดเงินในวอลเล็ต</dt><dd>฿ {state.balance.toFixed(2)}</dd></div>
+          <dl className="mt-5 space-y-2 rounded-3xl bg-white p-5 text-sm shadow-soft">
+            <div className="flex justify-between"><dt>ยอดรวม</dt><dd>฿{cartTotal.toFixed(2)}</dd></div>
+            {discount > 0 && <div className="flex justify-between text-sage"><dt>ส่วนลด</dt><dd>-฿{discount.toFixed(2)}</dd></div>}
+            <div className="flex justify-between border-t border-dashed border-sand pt-2 text-lg font-semibold"><dt>ยอดชำระ</dt><dd>฿{total.toFixed(2)}</dd></div>
+            <div className="flex justify-between text-espresso-soft"><dt>ยอดในวอลเล็ต</dt><dd>฿{state.balance.toFixed(2)}</dd></div>
           </dl>
-          <button onClick={pay} className="mx-5 mt-6 w-[calc(100%-2.5rem)] rounded-full bg-navy py-3.5 font-bold text-white">
-            ชำระเงินด้วยวอลเล็ต
+          <button onClick={pay} className="mt-5 w-full rounded-2xl bg-clay py-4 font-semibold text-white shadow-soft">
+            ชำระเงิน ฿{total.toFixed(0)}
           </button>
-        </>
+        </div>
       )}
     </div>
   )

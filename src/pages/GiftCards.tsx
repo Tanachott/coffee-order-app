@@ -1,28 +1,29 @@
 import { useStore } from '../store'
-import PageHeader from '../components/PageHeader'
+import TopBar from '../components/TopBar'
 
 const cards = [
-  { id: 'g1', title: 'Thank You', amount: 200, bg: 'from-navy to-[#3b63c9]' },
-  { id: 'g2', title: 'Happy Birthday', amount: 300, bg: 'from-[#e98b8b] to-[#f6c3a8]' },
-  { id: 'g3', title: 'Merry & Bright', amount: 500, bg: 'from-[#2f7a5b] to-[#8fc9a8]' },
+  { id: 'g1', title: 'ขอบคุณนะ', amount: 200, bg: 'bg-clay', emoji: '🧡' },
+  { id: 'g2', title: 'สุขสันต์วันเกิด', amount: 300, bg: 'bg-sage', emoji: '🎂' },
+  { id: 'g3', title: 'สู้ๆ นะ', amount: 500, bg: 'bg-espresso', emoji: '☕' },
 ]
 
 export default function GiftCards() {
   const { notify } = useStore()
   return (
-    <div className="min-h-full bg-white pb-8">
-      <PageHeader title="บัตรของขวัญ" />
-      <p className="px-5 pt-4 text-slate-500">ส่งกาแฟเป็นของขวัญให้คนพิเศษ</p>
-      <ul className="space-y-4 p-5">
-        {cards.map((c) => (
+    <div>
+      <TopBar title="ของขวัญ" subtitle="ส่งกาแฟแทนคำขอบคุณ" />
+      <ul className="space-y-4 px-6">
+        {cards.map((c, i) => (
           <li key={c.id}>
             <button
-              onClick={() => notify(`เลือกบัตร ${c.title} ฿${c.amount} (ตัวอย่าง)`)}
-              className={`flex h-40 w-full flex-col justify-between rounded-2xl bg-gradient-to-br ${c.bg} p-5 text-left text-white shadow-card`}
+              onClick={() => notify(`เลือกบัตร "${c.title}" ฿${c.amount} (ตัวอย่าง)`)}
+              className={`relative flex h-44 w-full flex-col justify-between overflow-hidden rounded-blob ${c.bg} p-6 text-left text-cream shadow-soft`}
+              style={{ transform: `rotate(${(i - 1) * 1.2}deg)` }}
             >
-              <span className="text-sm opacity-80">Bluebean Gift Card</span>
-              <span className="text-2xl font-bold">{c.title}</span>
-              <span className="self-end text-lg">฿ {c.amount}</span>
+              <span className="absolute -right-6 -top-6 text-[110px] opacity-20">{c.emoji}</span>
+              <span className="text-sm opacity-80">Mellow Gift</span>
+              <span className="text-2xl font-semibold">{c.title}</span>
+              <span className="self-start rounded-xl bg-white/20 px-3 py-1">฿{c.amount}</span>
             </button>
           </li>
         ))}

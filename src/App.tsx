@@ -11,8 +11,8 @@ import Toast from './components/Toast'
 export default function App() {
   return (
     // กรอบมือถือ: บนจอใหญ่จะแสดงกว้างสุด 480px ตรงกลาง
-    <div className="mx-auto flex h-full max-w-[480px] flex-col bg-white shadow-xl">
-      <main className="relative flex-1 overflow-y-auto no-scrollbar">
+    <div className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-cream shadow-2xl">
+      <main className="h-full overflow-y-auto pb-28 no-scrollbar">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />

@@ -1,21 +1,20 @@
 import { useState } from 'react'
+import { CalendarCheck, Coffee, Gift, Ticket } from 'lucide-react'
 import { useStore } from '../store'
 import { checkInRewards } from '../data'
-import PageHeader from '../components/PageHeader'
-import Cup from '../components/Cup'
-import { InfoIcon } from '../components/Icons'
+import TopBar from '../components/TopBar'
 
-const tabs = ['ภารกิจ', 'แลกรางวัล', 'รางวัลของฉัน'] as const
+const tabs = ['ภารกิจ', 'แลกแต้ม', 'คูปองของฉัน'] as const
 
 const redeemables = [
-  { id: 'r1', name: 'ส่วนลด 20 บาท', cost: 20 },
-  { id: 'r2', name: 'อัปไซซ์ฟรี 1 แก้ว', cost: 35 },
-  { id: 'r3', name: 'เครื่องดื่มฟรี 1 แก้ว', cost: 80 },
+  { id: 'r1', name: 'ส่วนลด 20 บาท', cost: 15 },
+  { id: 'r2', name: 'อัปไซซ์ฟรี', cost: 25 },
+  { id: 'r3', name: 'เครื่องดื่มฟรี 1 แก้ว', cost: 60 },
 ]
 
 const missions = [
-  { id: 'm1', title: 'Three to Free', desc: 'ซื้อครบ 3 แก้ว รับฟรี 1 แก้ว', emoji: '🥤🥤🥤' },
-  { id: 'm2', title: 'Early Bird', desc: 'สั่งก่อน 9 โมง รับ 2 คะแนน', emoji: '⏰' },
+  { id: 'm1', title: 'แก้วที่ 3 ของสัปดาห์', desc: 'รับ 5 แต้มพิเศษ', progress: 1, goal: 3 },
+  { id: 'm2', title: 'ลองเมนูใหม่', desc: 'สั่ง Peach Cold Brew รับ 3 แต้ม', progress: 0, goal: 1 },
 ]
 
 export default function Rewards() {
@@ -26,95 +25,105 @@ export default function Rewards() {
   const nextReward = checkInRewards[nextIdx]
 
   return (
-    <div className="min-h-full bg-white pb-8">
-      <PageHeader title="ภารกิจและรางวัล" />
-      <div className="grid grid-cols-3 border-b-2 border-slate-200">
+    <div>
+      <TopBar title="สะสมแต้ม" subtitle="ยิ่งดื่ม ยิ่งได้" />
+
+      {/* บัตรแต้ม + แสตมป์ 10 ช่อง */}
+      <section className="mx-6 rounded-blob bg-espresso p-5 text-cream shadow-soft">
+        <div className="flex items-end justify-between">
+          <div>
+            <p className="text-sm text-cream/70">แต้มสะสม</p>
+            <p className="text-4xl font-semibold">{state.points}</p>
+          </div>
+          <p className="text-sm text-cream/70">แสตมป์ {state.stamps}/10</p>
+        </div>
+        <div className="mt-4 grid grid-cols-5 gap-2">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <span key={i} className={`grid aspect-square place-items-center rounded-2xl ${i < state.stamps ? 'bg-clay' : 'border border-dashed border-cream/30'}`}>
+              {i < state.stamps ? <Coffee size={18} /> : i === 9 ? <Gift size={18} className="text-cream/40" /> : null}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <div className="mx-6 mt-6 flex rounded-2xl bg-cream-deep p-1">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`-mb-0.5 border-b-4 py-4 ${tab === t ? 'border-navy font-bold' : 'border-transparent text-slate-400'}`}>
+          <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-xl py-2 text-sm ${tab === t ? 'bg-white font-medium shadow-sm' : 'text-espresso-soft'}`}>
             {t}
           </button>
         ))}
       </div>
 
       {tab === 'ภารกิจ' && (
-        <>
-          <div className="relative mx-auto mt-8 h-64 w-64">
-            <svg viewBox="0 0 200 200" className="absolute inset-0">
-              <path d="M45 165 A85 85 0 1 1 155 165" fill="none" stroke="#c3c8e6" strokeWidth="5" strokeLinecap="round" />
-              <circle cx="45" cy="165" r="8" fill="#fff" stroke="#c3c8e6" strokeWidth="3" />
-              <circle cx="155" cy="165" r="8" fill="#fff" stroke="#c3c8e6" strokeWidth="3" />
-            </svg>
-            <div className="absolute left-1/2 top-10 h-28 w-28 -translate-x-1/2 overflow-visible rounded-full bg-navy">
-              <Cup color="" hot className="absolute -top-6 left-1/2 h-32 w-28 -translate-x-1/2" />
+        <div className="px-6">
+          <section className="mt-4 rounded-3xl bg-white p-5 shadow-soft">
+            <div className="flex items-center gap-2">
+              <CalendarCheck size={20} className="text-sage" />
+              <h2 className="font-semibold">เช็คอิน 7 วัน</h2>
+              <span className="ml-auto text-xs text-espresso-soft">วันที่ 7 รับ {checkInRewards[6]} แต้ม</span>
             </div>
-            <div className="absolute inset-x-0 bottom-0 text-center">
-              <p className="text-4xl font-bold underline">{state.points}</p>
-              <p>คะแนน</p>
-            </div>
-          </div>
-
-          <div className="mx-5 mt-8 rounded-2xl p-5 shadow-card ring-1 ring-slate-100">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg">เช็คอินรายวัน</h2>
-              <button aria-label="รายละเอียด" onClick={() => notify('เช็คอินทุกวันติดกัน 7 วัน วันที่ 7 รับ 21 คะแนน')} className="text-slate-400"><InfoIcon /></button>
-            </div>
-            <div className="mt-4 grid grid-cols-7 gap-1 text-center">
+            <div className="mt-4 flex items-end gap-1.5">
               {checkInRewards.map((r, i) => {
                 const done = i < state.checkInDay
                 const isNext = i === nextIdx && !checkedInToday
                 return (
-                  <div key={i} className="flex flex-col items-center gap-1">
+                  <div key={i} className="flex flex-1 flex-col items-center gap-1">
                     <span
-                      className={`grid h-11 w-11 place-items-center rounded-full text-[11px] ${
-                        done ? 'bg-navy text-white' : isNext ? 'bg-navy-soft text-navy' : r > 1 ? 'bg-latte-soft text-slate-400' : 'bg-slate-100 text-slate-300'
+                      className={`grid w-full place-items-center rounded-xl text-xs ${i === 6 ? 'h-14' : 'h-11'} ${
+                        done ? 'bg-sage text-white' : isNext ? 'bg-clay-soft font-semibold text-clay ring-2 ring-clay' : 'bg-cream-deep text-espresso-soft'
                       }`}
                     >
                       {done ? '✓' : `+${r}`}
                     </span>
-                    <span className={`text-xs ${isNext || done ? 'text-navy' : 'text-slate-300'}`}>วัน {i + 1}</span>
+                    <span className="text-[11px] text-espresso-soft">D{i + 1}</span>
                   </div>
                 )
               })}
             </div>
             <button
               disabled={checkedInToday}
-              onClick={() => { checkIn(nextReward); notify(`เช็คอินสำเร็จ +${nextReward} คะแนน`) }}
-              className="mx-auto mt-6 block rounded-full px-10 py-3 font-bold ring-2 ring-navy disabled:text-slate-400 disabled:ring-slate-200"
+              onClick={() => { checkIn(nextReward); notify(`เช็คอินแล้ว +${nextReward} แต้ม`) }}
+              className="mt-4 w-full rounded-2xl bg-sage py-3 font-medium text-white disabled:bg-cream-deep disabled:text-espresso-soft"
             >
-              {checkedInToday ? 'เช็คอินวันนี้แล้ว' : `เช็คอินและรับ ${nextReward} คะแนน`}
+              {checkedInToday ? 'วันนี้เช็คอินแล้ว พรุ่งนี้มาใหม่นะ' : `เช็คอินรับ ${nextReward} แต้ม`}
             </button>
-          </div>
+          </section>
 
-          <h2 className="mx-5 mt-8 text-lg font-bold">ทำภารกิจให้สำเร็จและรับรางวัลพิเศษ</h2>
-          <div className="mt-3 grid grid-cols-2 gap-4 px-5">
+          <h2 className="mt-6 font-semibold">ภารกิจพิเศษ</h2>
+          <ul className="mt-3 space-y-3">
             {missions.map((m) => (
-              <div key={m.id} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-                <p className="text-3xl">{m.emoji}</p>
-                <p className="mt-2 font-bold">{m.title}</p>
-                <p className="text-sm text-slate-500">{m.desc}</p>
-              </div>
+              <li key={m.id} className="rounded-3xl bg-white p-4 shadow-soft">
+                <div className="flex justify-between">
+                  <p className="font-medium">{m.title}</p>
+                  <span className="text-sm text-espresso-soft">{m.progress}/{m.goal}</span>
+                </div>
+                <p className="text-sm text-espresso-soft">{m.desc}</p>
+                <div className="mt-3 h-2 rounded-full bg-cream-deep">
+                  <div className="h-2 rounded-full bg-clay" style={{ width: `${(m.progress / m.goal) * 100}%` }} />
+                </div>
+              </li>
             ))}
-          </div>
-        </>
+          </ul>
+        </div>
       )}
 
-      {tab === 'แลกรางวัล' && (
-        <ul className="space-y-3 p-5">
+      {tab === 'แลกแต้ม' && (
+        <ul className="mt-4 space-y-3 px-6">
           {redeemables.map((r) => (
-            <li key={r.id} className="flex items-center justify-between rounded-2xl p-4 shadow-card ring-1 ring-slate-100">
-              <div>
-                <p className="font-bold">{r.name}</p>
-                <p className="text-sm text-slate-500">{r.cost} คะแนน</p>
+            <li key={r.id} className="flex items-center gap-4 rounded-3xl bg-white p-4 shadow-soft">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-clay-soft text-clay"><Ticket size={22} /></span>
+              <div className="flex-1">
+                <p className="font-medium">{r.name}</p>
+                <p className="text-sm text-espresso-soft">{r.cost} แต้ม</p>
               </div>
               <button
+                disabled={state.points < r.cost}
                 onClick={() => {
-                  if (state.points < r.cost) return notify('คะแนนไม่พอ')
                   addPoints(-r.cost)
                   setMine((m) => [...m, r.name])
                   notify(`แลก ${r.name} สำเร็จ`)
                 }}
-                className="rounded-full bg-navy px-4 py-2 text-sm text-white disabled:bg-slate-300"
-                disabled={state.points < r.cost}
+                className="rounded-xl bg-espresso px-4 py-2 text-sm text-cream disabled:bg-cream-deep disabled:text-espresso-soft"
               >
                 แลก
               </button>
@@ -123,14 +132,14 @@ export default function Rewards() {
         </ul>
       )}
 
-      {tab === 'รางวัลของฉัน' && (
-        <div className="p-5">
+      {tab === 'คูปองของฉัน' && (
+        <div className="px-6 pt-4">
           {mine.length === 0 ? (
-            <p className="py-16 text-center text-slate-400">ยังไม่มีรางวัล</p>
+            <p className="py-16 text-center text-espresso-soft">ยังไม่มีคูปอง ลองเช็คอินสะสมแต้มดูนะ</p>
           ) : (
             <ul className="space-y-3">
               {mine.map((m, i) => (
-                <li key={i} className="rounded-2xl bg-navy-soft p-4 font-medium">🎟️ {m}</li>
+                <li key={i} className="rounded-3xl border-2 border-dashed border-clay bg-clay-soft/50 p-4 font-medium">🎟️ {m}</li>
               ))}
             </ul>
           )}

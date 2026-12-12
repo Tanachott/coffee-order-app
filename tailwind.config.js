@@ -1,16 +1,19 @@
 /** @type {import('tailwindcss').Config} */
+// ธีม "Mellow Roast": โทนครีม-น้ำตาลเอสเปรสโซ่-ส้มดินเผา-เขียวเสจ
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        navy: { DEFAULT: '#1f2a7a', dark: '#141c5c', soft: '#e4e7f5', line: '#c3c8e6' },
-        sky: { DEFAULT: '#5bc0eb', soft: '#e3f5fd' },
-        latte: { DEFAULT: '#b08d57', soft: '#f3ece1' },
-        page: '#f4f5f9',
+        cream: { DEFAULT: '#fbf6ee', deep: '#f3e9da' },
+        espresso: { DEFAULT: '#3b2a22', soft: '#6b5448' },
+        clay: { DEFAULT: '#d9714a', dark: '#b85a37', soft: '#fbe3d8' },
+        sage: { DEFAULT: '#7f9f80', soft: '#e3ece1' },
+        sand: '#e9dcc8',
       },
-      fontFamily: { sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'] },
-      boxShadow: { card: '0 2px 8px rgba(20, 28, 92, 0.08)' },
+      fontFamily: { sans: ['Prompt', 'system-ui', 'sans-serif'] },
+      boxShadow: { soft: '0 6px 20px -8px rgba(59, 42, 34, 0.25)' },
+      borderRadius: { blob: '28px' },
     },
   },
   plugins: [],

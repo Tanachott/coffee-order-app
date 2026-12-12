@@ -1,40 +1,38 @@
-import { useState, type ComponentType } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {
+  ChevronRight, CircleHelp, FileText, Gift, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
+  type LucideIcon,
+} from 'lucide-react'
 import { useStore } from '../store'
 import { SHOP_NAME } from '../data'
-import PageHeader from '../components/PageHeader'
-import Cup from '../components/Cup'
-import { MascotCup } from '../components/Illustrations'
-import {
-  BulbIcon, ChatIcon, ChevronRight, CogIcon, GearIcon, GiftIcon, HandshakeIcon, PencilIcon, PlusIcon,
-  ReceiptIcon, SparkIcon, StarCoinIcon, VoucherIcon,
-} from '../components/Icons'
+import TopBar from '../components/TopBar'
 
-type Item = { label: string; Icon: ComponentType<{ className?: string }>; to?: string }
-const sections: { title: string; items: Item[] }[] = [
-  { title: 'สั่งซื้อ', items: [{ label: 'ออเดอร์', Icon: ReceiptIcon, to: '/cart' }] },
+type Item = { label: string; Icon: LucideIcon; tone: string; to?: string }
+const groups: { title: string; items: Item[] }[] = [
   {
-    title: 'พิเศษสำหรับคุณ',
+    title: 'การสั่งซื้อและสิทธิพิเศษ',
     items: [
-      { label: 'ภารกิจและรางวัล', Icon: StarCoinIcon, to: '/rewards' },
-      { label: 'บัตรกำนัลของฉัน', Icon: VoucherIcon, to: '/rewards' },
-      { label: 'บัตรของขวัญ', Icon: GiftIcon, to: '/gift' },
+      { label: 'ประวัติออเดอร์', Icon: Receipt, tone: 'bg-clay-soft text-clay', to: '/cart' },
+      { label: 'แต้มและภารกิจ', Icon: Sparkles, tone: 'bg-sage-soft text-sage', to: '/rewards' },
+      { label: 'คูปองของฉัน', Icon: Ticket, tone: 'bg-clay-soft text-clay', to: '/rewards' },
+      { label: 'บัตรของขวัญ', Icon: Gift, tone: 'bg-sage-soft text-sage', to: '/gift' },
     ],
   },
   {
-    title: 'คุณต้องการความช่วยเหลือหรือไม่',
+    title: 'ช่วยเหลือ',
     items: [
-      { label: 'ศูนย์ช่วยเหลือ', Icon: ChatIcon },
-      { label: 'คำติชม', Icon: SparkIcon },
-      { label: 'การตั้งค่า', Icon: CogIcon },
+      { label: 'คำถามที่พบบ่อย', Icon: CircleHelp, tone: 'bg-cream-deep text-espresso' },
+      { label: 'ส่งความคิดเห็น', Icon: MessageSquareHeart, tone: 'bg-cream-deep text-espresso' },
+      { label: 'ตั้งค่า', Icon: Settings, tone: 'bg-cream-deep text-espresso' },
     ],
   },
   {
-    title: 'ทั่วไป',
+    title: 'อื่นๆ',
     items: [
-      { label: 'ข้อกำหนดและเงื่อนไข', Icon: HandshakeIcon },
-      { label: 'ประกาศเกี่ยวกับความเป็นส่วนตัว', Icon: HandshakeIcon },
-      { label: `เกี่ยวกับ ${SHOP_NAME}`, Icon: BulbIcon },
+      { label: 'ข้อกำหนดการใช้งาน', Icon: FileText, tone: 'bg-cream-deep text-espresso' },
+      { label: 'นโยบายความเป็นส่วนตัว', Icon: ShieldCheck, tone: 'bg-cream-deep text-espresso' },
+      { label: `เกี่ยวกับ ${SHOP_NAME}`, Icon: Info, tone: 'bg-cream-deep text-espresso' },
     ],
   },
 ]
@@ -44,82 +42,64 @@ export default function Account() {
   const nav = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(state.userName)
+  const initials = state.userName.replace(/^คุณ/, '').trim().slice(0, 1) || '☕'
 
   return (
-    <div className="min-h-full bg-white pb-8">
-      <PageHeader title="บัญชีผู้ใช้" right={<button aria-label="ตั้งค่า"><GearIcon /></button>} />
+    <div>
+      <TopBar title="โปรไฟล์" />
 
-      <section className="flex items-center gap-5 px-8 pt-8">
-        <div className="relative h-24 w-24 shrink-0">
-          <MascotCup />
-          <button onClick={() => setEditing(true)} aria-label="แก้ไขโปรไฟล์" className="absolute -right-1 -top-1 grid h-9 w-9 place-items-center rounded-full bg-white shadow-card">
-            <PencilIcon />
-          </button>
-        </div>
-        <div className="min-w-0">
-          <span className="rounded-full bg-sky px-3 py-1 text-xs text-white">เลือกอวาตาร์ของคุณ</span>
+      <section className="mx-6 flex items-center gap-4">
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-clay text-2xl font-semibold text-white">{initials}</span>
+        <div className="min-w-0 flex-1">
           {editing ? (
-            <form
-              className="mt-2 flex gap-2"
-              onSubmit={(e) => { e.preventDefault(); setName(draft.trim() || state.userName); setEditing(false) }}
-            >
-              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-lg bg-page px-3 py-1 outline-none" />
-              <button className="rounded-lg bg-navy px-3 text-sm text-white">บันทึก</button>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setName(draft.trim() || state.userName); setEditing(false) }}>
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-xl bg-white px-3 py-1.5 outline-none" />
+              <button className="rounded-xl bg-espresso px-3 text-sm text-cream">บันทึก</button>
             </form>
           ) : (
-            <p className="mt-2 truncate text-xl font-bold">{state.userName}</p>
+            <p className="truncate text-xl font-semibold">{state.userName}</p>
           )}
-          <p className="truncate text-slate-600">customer@example.com</p>
+          <p className="truncate text-sm text-espresso-soft">สมาชิกระดับ Bean · customer@example.com</p>
         </div>
-      </section>
-
-      <section className="mx-5 mt-6 rounded-2xl p-5 shadow-card ring-1 ring-slate-100">
-        <div className="flex items-center gap-4 border-b-4 border-slate-100 pb-5">
-          <span className="grid h-28 w-28 shrink-0 place-items-center rounded-full bg-navy-soft">
-            <Cup color="" hot className="h-28 w-24" />
-          </span>
-          <div>
-            <p className="text-slate-400">ยอดคงเหลือ <sup className="text-latte">ใหม่!</sup></p>
-            <p className="my-1 text-2xl font-bold">฿ {state.balance.toFixed(2)}</p>
-            <button
-              onClick={() => { topUp(100); notify('เติมเงิน 100 บาทแล้ว (ตัวอย่าง)') }}
-              className="flex items-center gap-2 rounded-full px-5 py-2 font-bold ring-2 ring-navy"
-            >
-              <PlusIcon /> เติมเงิน
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 divide-x-4 divide-slate-100 pt-4">
-          <button onClick={() => nav('/rewards')} className="text-left">
-            <p className="text-sm">คะแนน <span className="text-xs text-sky">เช็คอินรายวัน</span></p>
-            <p className="mt-2 flex items-center gap-2 text-2xl">{state.points} คะแนน <ChevronRight className="h-5 w-5 text-slate-300" /></p>
+        {!editing && (
+          <button onClick={() => setEditing(true)} aria-label="แก้ไขชื่อ" className="grid h-10 w-10 place-items-center rounded-2xl bg-white shadow-soft">
+            <Pencil size={16} />
           </button>
-          <div className="text-center">
-            <p className="text-sm">Easy Goer</p>
-            <p className="mt-2 text-2xl">{state.stamps} / 10 🥤</p>
-          </div>
+        )}
+      </section>
+
+      {/* วอลเล็ตแบบบัตร */}
+      <section className="relative mx-6 mt-6 overflow-hidden rounded-blob bg-gradient-to-br from-clay to-clay-dark p-5 text-white shadow-soft">
+        <span className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-white/10" />
+        <span className="absolute -right-4 -top-12 h-28 w-28 rounded-full bg-white/10" />
+        <p className="text-sm opacity-80">Mellow Wallet</p>
+        <p className="mt-1 text-3xl font-semibold">฿{state.balance.toFixed(2)}</p>
+        <div className="mt-5 flex items-center justify-between">
+          <p className="text-sm opacity-90">{state.points} แต้ม · {state.stamps}/10 แสตมป์</p>
+          <button onClick={() => { topUp(100); notify('เติมเงิน 100 บาทแล้ว (ตัวอย่าง)') }}
+            className="flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-medium text-clay">
+            <Plus size={16} /> เติมเงิน
+          </button>
         </div>
       </section>
 
-      {sections.map((s) => (
-        <section key={s.title} className="mx-5 mt-8">
-          <h2 className="mb-2 text-lg font-bold">{s.title}</h2>
-          <ul className="border-t border-slate-200">
-            {s.items.map(({ label, Icon, to }) => (
-              <li key={label} className="border-b border-slate-200">
-                <button
-                  onClick={() => (to ? nav(to) : notify(`${label} (ตัวอย่าง)`))}
-                  className="flex w-full items-center gap-5 px-2 py-5 text-left"
-                >
-                  <Icon className="h-8 w-8 shrink-0" />
+      {groups.map((g) => (
+        <section key={g.title} className="mx-6 mt-6">
+          <h2 className="mb-2 text-sm text-espresso-soft">{g.title}</h2>
+          <ul className="overflow-hidden rounded-3xl bg-white shadow-soft">
+            {g.items.map(({ label, Icon, tone, to }, i) => (
+              <li key={label} className={i > 0 ? 'border-t border-cream-deep' : ''}>
+                <button onClick={() => (to ? nav(to) : notify(`${label} (ตัวอย่าง)`))} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}><Icon size={18} /></span>
                   <span className="flex-1">{label}</span>
-                  <ChevronRight />
+                  <ChevronRight size={18} className="text-espresso-soft" />
                 </button>
               </li>
             ))}
           </ul>
         </section>
       ))}
+      <p className="py-6 text-center text-xs text-espresso-soft">{SHOP_NAME} · เวอร์ชันตัวอย่าง</p>
     </div>
   )
 }

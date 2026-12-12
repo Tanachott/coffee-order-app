@@ -28,7 +28,7 @@ const initial: State = {
   store: 'สาขาสยาม',
 }
 
-const KEY = 'bluebean-state-v1'
+const KEY = 'mellow-state-v1'
 
 function useStoreValue() {
   const [state, setState] = useState<State>(() => {

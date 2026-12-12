@@ -1,51 +1,47 @@
 // ข้อมูลตัวอย่าง (placeholder) — เปลี่ยนเป็นเมนูจริงของร้านได้ที่ไฟล์นี้
-export const SHOP_NAME = 'Bluebean Coffee'
+export const SHOP_NAME = 'Mellow Roast'
 
-export type Category = { id: string; name: string; icon: string }
+export type Category = { id: string; name: string; emoji: string }
 export type Product = {
   id: string
   name: string
-  tag?: string
+  desc: string
   price: number
   category: string
-  color: string // สีของเครื่องดื่มในรูปแก้ว (placeholder)
-  topping?: string
+  colors: [string, string] // สีชั้นล่าง/ชั้นบนของเครื่องดื่ม (ใช้วาดรูป placeholder)
+  hot?: boolean
+  badge?: string
 }
 
 export const categories: Category[] = [
-  { id: 'again', name: 'สั่งซื้ออีกครั้ง', icon: '🛍️' },
-  { id: 'seasonal', name: 'ซีรีส์หน้าหนาว', icon: '❄️' },
-  { id: 'combo', name: 'เครื่องดื่ม + ขนม', icon: '🥐' },
-  { id: 'coconut', name: 'ซีรีส์มะพร้าว', icon: '🥥' },
-  { id: 'recommend', name: 'แนะนำ', icon: '💙' },
-  { id: 'classic', name: 'คลาสสิก', icon: '☕' },
-  { id: 'chocolate', name: 'ช็อกโกแลต', icon: '🍫' },
-  { id: 'tea', name: 'ชาและมัทฉะ', icon: '🍵' },
+  { id: 'signature', name: 'ซิกเนเจอร์', emoji: '✨' },
+  { id: 'coffee', name: 'กาแฟ', emoji: '☕' },
+  { id: 'noncoffee', name: 'ไม่ใช่กาแฟ', emoji: '🥛' },
+  { id: 'tea', name: 'ชา', emoji: '🍵' },
+  { id: 'fruity', name: 'ผลไม้', emoji: '🍑' },
+  { id: 'bakery', name: 'เบเกอรี่', emoji: '🥐' },
 ]
 
 export const products: Product[] = [
-  { id: 'p1', name: 'Iced Matcha Latte', tag: 'PURE & EARTHY', price: 75, category: 'again', color: '#8fb573', topping: '#f1f3e8' },
-  { id: 'p2', name: 'Iced Vanilla Snow Latte', price: 85, category: 'seasonal', color: '#e9d8bd', topping: '#ffffff' },
-  { id: 'p3', name: 'Iced Triple Cocoa', price: 95, category: 'seasonal', color: '#6b4430', topping: '#a77a5c' },
-  { id: 'p4', name: 'Berry Cream Frappé', price: 95, category: 'seasonal', color: '#e98b8b', topping: '#ffffff' },
-  { id: 'p5', name: 'Latte + Butter Croissant', price: 110, category: 'combo', color: '#c79a6b' },
-  { id: 'p6', name: 'Americano + Brownie', price: 99, category: 'combo', color: '#3b2418' },
-  { id: 'p7', name: 'Coconut Cold Brew', price: 85, category: 'coconut', color: '#8a6347', topping: '#f7f2e8' },
-  { id: 'p8', name: 'Iced Coconut Latte', price: 89, category: 'coconut', color: '#d9c3a5', topping: '#ffffff' },
-  { id: 'p9', name: 'Iced Spanish Latte', tag: 'BEST SELLER', price: 79, category: 'recommend', color: '#c69a6d' },
-  { id: 'p10', name: 'Salted Caramel Latte', price: 85, category: 'recommend', color: '#b5835a', topping: '#e6b15e' },
-  { id: 'p11', name: 'Americano', price: 55, category: 'classic', color: '#2f1d14' },
-  { id: 'p12', name: 'Cappuccino', price: 65, category: 'classic', color: '#b78b62', topping: '#f2e6d6' },
-  { id: 'p13', name: 'Café Latte', price: 65, category: 'classic', color: '#caa27a' },
-  { id: 'p14', name: 'Iced Chocolate', price: 69, category: 'chocolate', color: '#5a3727' },
-  { id: 'p15', name: 'Hazelnut Chocolate', price: 79, category: 'chocolate', color: '#7a4c33', topping: '#d8b48a' },
-  { id: 'p16', name: 'Iced Thai Tea', price: 59, category: 'tea', color: '#e08a3c' },
-  { id: 'p17', name: 'Hojicha Latte', price: 75, category: 'tea', color: '#a77b57' },
+  { id: 'p1', name: 'Mellow Dirty', desc: 'ช็อตเอสเปรสโซ่บนนมสดเย็นจัด', price: 79, category: 'signature', colors: ['#f1e6d4', '#4a2c1d'], badge: 'ขายดี' },
+  { id: 'p2', name: 'Honey Oat Latte', desc: 'นมโอ๊ต น้ำผึ้งดอกไม้', price: 85, category: 'signature', colors: ['#d8b58c', '#efe0c8'] },
+  { id: 'p3', name: 'Peach Cold Brew', desc: 'โคลด์บรูว์ ชาพีช สดชื่น', price: 89, category: 'signature', colors: ['#7a4527', '#f2a27c'], badge: 'ใหม่' },
+  { id: 'p4', name: 'Americano', desc: 'เมล็ดคั่วกลาง หอมถั่วและคาราเมล', price: 55, category: 'coffee', colors: ['#2e1c14', '#2e1c14'] },
+  { id: 'p5', name: 'Latte', desc: 'นมสดเนียนนุ่ม', price: 65, category: 'coffee', colors: ['#c9a27d', '#eadbc6'], hot: true },
+  { id: 'p6', name: 'Cappuccino', desc: 'ฟองนมหนานุ่ม', price: 65, category: 'coffee', colors: ['#a77a56', '#f5ece0'], hot: true },
+  { id: 'p7', name: 'Coconut Espresso', desc: 'น้ำมะพร้าวกับเอสเปรสโซ่', price: 75, category: 'coffee', colors: ['#f3efe3', '#5a3726'] },
+  { id: 'p8', name: 'Cocoa Cloud', desc: 'โกโก้เข้มข้น ท็อปครีมชีส', price: 75, category: 'noncoffee', colors: ['#5c3a2a', '#f7efe6'] },
+  { id: 'p9', name: 'Strawberry Milk', desc: 'ซอสสตรอว์เบอร์รีทำเอง', price: 69, category: 'noncoffee', colors: ['#f3b5b5', '#fbeaea'] },
+  { id: 'p10', name: 'Matcha Latte', desc: 'มัทฉะเกรดพิธีชง', price: 79, category: 'tea', colors: ['#f0ecd9', '#8fae6a'] },
+  { id: 'p11', name: 'Thai Tea', desc: 'ชาไทยหอมเข้ม หวานน้อยได้', price: 59, category: 'tea', colors: ['#e18a43', '#f5d9b8'] },
+  { id: 'p12', name: 'Yuzu Soda', desc: 'ส้มยูซุ โซดา ใบมิ้นต์', price: 69, category: 'fruity', colors: ['#f6d36b', '#fff6d1'] },
+  { id: 'p13', name: 'Butter Croissant', desc: 'อบใหม่ทุกเช้า', price: 55, category: 'bakery', colors: ['#d9a35f', '#d9a35f'] },
+  { id: 'p14', name: 'Banana Bread', desc: 'กล้วยหอม วอลนัท', price: 65, category: 'bakery', colors: ['#9b6a3f', '#9b6a3f'] },
 ]
 
 export const stores = ['สาขาสยาม', 'สาขาอโศก', 'สาขาอารีย์', 'สาขาบางนา']
 
-export const promo = { code: 'BLUE30', text: 'กรอกโค้ด BLUE30 ลด 30% ซีรีส์หน้าหนาว', percent: 30 }
+export const promo = { code: 'MELLOW20', text: 'ใช้โค้ด MELLOW20 ลด 20% ทุกเมนูซิกเนเจอร์', percent: 20 }
 
 // คะแนนเช็คอิน 7 วัน
-export const checkInRewards = [1, 1, 1, 3, 1, 1, 21]
+export const checkInRewards = [1, 1, 2, 1, 1, 2, 10]
