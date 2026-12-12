@@ -5,7 +5,8 @@ import { useStore } from '../store'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
 import type { Product } from '../data'
-import { products, promo, SHOP_NAME } from '../data'
+import { SHOP_NAME } from '../data'
+import { useMenu } from '../menu'
 
 function greeting() {
   const h = new Date().getHours()
@@ -15,16 +16,16 @@ function greeting() {
 }
 
 const promos = [
-  { title: promo.text, cta: 'ดูเมนู', bg: 'bg-clay', text: 'text-white' },
   { title: 'สะสม 10 แสตมป์ แลกฟรี 1 แก้ว', cta: 'ดูแต้ม', bg: 'bg-sage', text: 'text-white', to: '/rewards' },
   { title: 'เช็คอินทุกวัน วันที่ 7 รับ 10 แต้ม', cta: 'เช็คอิน', bg: 'bg-espresso', text: 'text-cream', to: '/rewards' },
 ]
 
 export default function Home() {
   const { state, setMode, checkedInToday } = useStore()
+  const { visibleProducts, banners } = useMenu()
   const nav = useNavigate()
   const [selected, setSelected] = useState<Product | null>(null)
-  const picks = products.filter((p) => p.category === 'signature' || p.badge)
+  const picks = visibleProducts.filter((p) => !p.soldOut && (p.category === 'signature' || p.badge)).slice(0, 8)
 
   const go = (mode: 'pickup' | 'delivery') => {
     setMode(mode)
@@ -67,7 +68,7 @@ export default function Home() {
       <section className="mt-7">
         <h2 className="px-6 font-semibold">โปรโมชัน</h2>
         <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-6 pb-2 no-scrollbar">
-          {promos.map((p) => (
+          {[...banners.map((b) => ({ title: b.text, cta: 'ดูเมนู', bg: 'bg-clay', text: 'text-white', to: '/menu' })), ...promos].map((p) => (
             <button
               key={p.title}
               onClick={() => nav(p.to ?? '/menu')}
@@ -90,7 +91,7 @@ export default function Home() {
           {picks.map((p) => (
             <button key={p.id} onClick={() => setSelected(p)} className="w-36 shrink-0 rounded-3xl bg-white p-3 text-left shadow-soft">
               <div className="grid h-28 place-items-center rounded-2xl bg-cream-deep">
-                <Drink colors={p.colors} hot={p.hot} className="h-24 w-24" />
+                <Drink product={p} className="h-24 w-24" />
               </div>
               <p className="mt-2 truncate text-sm font-medium">{p.name}</p>
               <p className="text-sm text-clay">฿{p.price}</p>

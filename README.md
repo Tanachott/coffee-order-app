@@ -2,7 +2,7 @@
 
 เว็บแอปสั่งกาแฟหน้าตาแบบแอปมือถือ: หน้าแรก, เมนู, สะสมแต้ม, โปรไฟล์ + ตะกร้าสินค้า
 
-**Stack:** React 18 + TypeScript + Vite + Tailwind CSS + lucide-react icons, ฟอนต์ Prompt
+**Stack:** React 18 + TypeScript + Vite + Tailwind CSS + Supabase (ฐานข้อมูล/ล็อกอิน/Realtime) + lucide-react icons, ฟอนต์ Prompt
 
 ## เริ่มใช้งาน
 
@@ -15,7 +15,12 @@ npm run build    # ได้ไฟล์ใน dist/
 ## โครงสร้าง
 
 ```
+supabase/
+  schema.sql       ← ตาราง, สิทธิ์ (RLS), ฟังก์ชันสั่งซื้อ — รันใน Supabase SQL Editor
+  seed.sql         ← เมนูตั้งต้น
 src/
+  admin/           ← ระบบหลังร้าน (#/admin): ออเดอร์สด, เมนู, หมวด, ท็อปปิ้ง, โปรโมชัน
+  menu.tsx         ← โหลดเมนูจาก Supabase (ถ้ายังไม่ตั้งค่า ใช้เมนูสำรองใน data.ts)
   data.ts          ← ชื่อร้าน, หมวดหมู่, เมนู, ราคา, ท็อปปิ้ง, โค้ดส่วนลด (แก้ที่นี่ที่เดียว)
   store.tsx        ← state ของแอป (ยอดเงิน, คะแนน, แสตมป์, ตะกร้า) เก็บใน localStorage
   pages/           ← Home, Menu, Cart, Rewards, Account
@@ -44,3 +49,26 @@ push เข้า `main` แล้ว GitHub Actions (`.github/workflows/deploy.
 - เมนูไหนอยากต่างจากหมวด ให้ใส่ `toppings: ['jelly', 'mint']` ที่สินค้านั้น
 - เบเกอรี่จะไม่มีตัวเลือกความหวาน/น้ำแข็ง, เมนูร้อนจะไม่มีตัวเลือกน้ำแข็ง
 - ความหวานและน้ำแข็งที่เลือกล่าสุดจะถูกจำไว้เป็นค่าเริ่มต้นของแก้วถัดไป
+
+## ตั้งค่าระบบหลังร้าน (Supabase)
+
+ถ้ายังไม่ตั้งค่า เว็บจะทำงานแบบ "โหมดทดลอง" (เมนูจาก `src/data.ts`, ออเดอร์เก็บในเครื่องลูกค้า)
+
+1. สมัคร/เข้า https://supabase.com → **New project** (Region: Southeast Asia (Singapore)) ตั้งรหัสผ่านฐานข้อมูลแล้วจดไว้
+2. เมนูซ้าย **SQL Editor** → New query → วางทั้งไฟล์ `supabase/schema.sql` → **Run**
+3. New query อีกอัน → วาง `supabase/seed.sql` → **Run** (ได้เมนูตั้งต้น)
+4. **Authentication → Users → Add user → Create new user** ใส่อีเมล/รหัสผ่านของผู้จัดการ ติ๊ก *Auto Confirm User*
+5. กลับไป **SQL Editor** รัน (เปลี่ยนอีเมลเป็นของผู้จัดการ):
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'อีเมลผู้จัดการ';
+   ```
+6. (แนะนำ) **Authentication → Sign In / Providers** ปิด *Allow new users to sign up*
+7. **Project Settings → API Keys / Data API** คัดลอก *Project URL* และ *anon / publishable key*
+8. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret** เพิ่ม 2 ตัว:
+   - `VITE_SUPABASE_URL` = Project URL
+   - `VITE_SUPABASE_ANON_KEY` = anon/publishable key
+9. **Actions → Deploy to GitHub Pages → Run workflow** (หรือ push ใหม่) แล้วเข้า `…/#/admin` เพื่อล็อกอิน
+
+> anon key เป็นคีย์สาธารณะ ใช้ในเว็บได้ปลอดภัย สิทธิ์จริงคุมด้วย RLS ใน `schema.sql` (ลูกค้าแก้เมนู/ราคาไม่ได้ ราคาออเดอร์คำนวณใหม่ที่ฐานข้อมูล) — **ห้าม** ใส่ service_role key ในเว็บ
+
+ทดสอบบนเครื่อง: สร้างไฟล์ `.env.local` ตาม `.env.example` แล้ว `npm run dev`

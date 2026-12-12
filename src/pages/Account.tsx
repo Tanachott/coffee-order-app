@@ -13,7 +13,7 @@ const groups: { title: string; items: Item[] }[] = [
   {
     title: 'การสั่งซื้อและสิทธิพิเศษ',
     items: [
-      { label: 'ประวัติออเดอร์', Icon: Receipt, tone: 'bg-clay-soft text-clay', to: '/cart' },
+      { label: 'ออเดอร์ของฉัน', Icon: Receipt, tone: 'bg-clay-soft text-clay', to: '/orders' },
       { label: 'แต้มและภารกิจ', Icon: Sparkles, tone: 'bg-sage-soft text-sage', to: '/rewards' },
       { label: 'คูปองของฉัน', Icon: Ticket, tone: 'bg-clay-soft text-clay', to: '/rewards' },
     ],
@@ -98,7 +98,9 @@ export default function Account() {
           </ul>
         </section>
       ))}
-      <p className="py-6 text-center text-xs text-espresso-soft">{SHOP_NAME} · เวอร์ชันตัวอย่าง</p>
+      <p className="py-6 text-center text-xs text-espresso-soft">
+        {SHOP_NAME} · <button onClick={() => nav('/admin')} className="underline">สำหรับผู้จัดการร้าน</button>
+      </p>
     </div>
   )
 }

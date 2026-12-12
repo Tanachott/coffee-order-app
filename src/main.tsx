@@ -7,14 +7,17 @@ import '@fontsource/prompt/600.css'
 import './index.css'
 import App from './App'
 import { StoreProvider } from './store'
+import { MenuProvider } from './menu'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {/* HashRouter → รีเฟรชหน้าบน GitHub Pages ได้โดยไม่ 404 */}
     <HashRouter>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
+      <MenuProvider>
+        <StoreProvider>
+          <App />
+        </StoreProvider>
+      </MenuProvider>
     </HashRouter>
   </React.StrictMode>,
 )

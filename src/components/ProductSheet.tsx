@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Check, Minus, Plus, X } from 'lucide-react'
-import { useStore, unitPrice } from '../store'
-import { hasIce, hasSweetness, iceOptions, sweetnessLevels, toppingsFor, type Product } from '../data'
+import { useStore } from '../store'
+import { useMenu } from '../menu'
+import { iceOptions, sweetnessLevels, type Product } from '../data'
 import Drink from './Drink'
 
 // แผ่นเลือกรายละเอียดเมนู (เลื่อนขึ้นจากด้านล่าง)
 export default function ProductSheet({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const { state, addToCart, notify } = useStore()
+  const { toppingsFor, unitPrice } = useMenu()
   const [sweetness, setSweetness] = useState<string>('หวานปกติ')
   const [ice, setIce] = useState<string>('น้ำแข็งปกติ')
   const [picked, setPicked] = useState<string[]>([])
@@ -26,8 +28,8 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
 
   if (!product) return null
   const p = product
-  const showSweet = hasSweetness(p)
-  const showIce = hasIce(p)
+  const showSweet = p.hasSweetness
+  const showIce = p.hasIce && !p.hot
   const tops = toppingsFor(p)
   const total = unitPrice(p.id, picked) * qty
 
@@ -56,7 +58,7 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
 
           <div className="mt-4 flex items-center gap-4">
             <div className="grid h-24 w-24 shrink-0 place-items-center rounded-3xl bg-cream-deep">
-              <Drink colors={p.colors} hot={p.hot} bakery={p.category === 'bakery'} className="h-20 w-20" />
+              <Drink product={p} className="h-20 w-20" />
             </div>
             <div>
               <h2 className="text-xl font-semibold">{p.name}</h2>

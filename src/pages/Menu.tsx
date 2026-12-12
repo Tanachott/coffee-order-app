@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapPin, Plus, Search, ShoppingBag, Tag, X } from 'lucide-react'
 import { useStore } from '../store'
-import { categories, products, promo, stores } from '../data'
+import { stores } from '../data'
+import { useMenu } from '../menu'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
 import type { Product } from '../data'
 
 export default function Menu() {
-  const { state, setMode, setStore, cartCount } = useStore()
+  const { state, setMode, setStore, cartCount, notify } = useStore()
+  const { categories, visibleProducts: products, banners, loading, error } = useMenu()
   const nav = useNavigate()
   const [cat, setCat] = useState<string>('all')
   const [query, setQuery] = useState('')
@@ -18,7 +20,7 @@ export default function Menu() {
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
     return products.filter((p) => (cat === 'all' || p.category === cat) && (!q || p.name.toLowerCase().includes(q)))
-  }, [cat, query])
+  }, [cat, query, products])
 
   return (
     <div>
@@ -73,28 +75,32 @@ export default function Menu() {
         </div>
       </div>
 
-      <div className="mx-6 mt-2 flex items-center gap-2 rounded-2xl border border-dashed border-clay/50 bg-clay-soft/60 px-4 py-3 text-sm">
-        <Tag size={16} className="shrink-0 text-clay" /> {promo.text}
-      </div>
+      {banners[0] && (
+        <div className="mx-6 mt-2 flex items-center gap-2 rounded-2xl border border-dashed border-clay/50 bg-clay-soft/60 px-4 py-3 text-sm">
+          <Tag size={16} className="shrink-0 text-clay" /> {banners[0].text}
+        </div>
+      )}
+      {loading && <p className="py-12 text-center text-espresso-soft">กำลังโหลดเมนู...</p>}
+      {error && <p className="mx-6 mt-4 rounded-2xl bg-clay-soft p-4 text-sm text-clay-dark">โหลดเมนูไม่สำเร็จ: {error}</p>}
 
       {/* รายการสินค้าแบบแถวแนวนอน */}
       <ul className={`mt-4 space-y-3 px-6 ${cartCount > 0 ? 'pb-20' : ''}`}>
-        {list.length === 0 && <p className="py-12 text-center text-espresso-soft">ไม่พบเมนูที่ค้นหา</p>}
+        {!loading && list.length === 0 && <p className="py-12 text-center text-espresso-soft">ไม่พบเมนูที่ค้นหา</p>}
         {list.map((p) => (
-          <li key={p.id} onClick={() => setSelected(p)} className="flex cursor-pointer items-center gap-4 rounded-3xl bg-white p-3 shadow-soft transition active:scale-[.98]">
+          <li key={p.id} onClick={() => (p.soldOut ? notify(`${p.name} หมดชั่วคราว`) : setSelected(p))} className={`flex cursor-pointer items-center gap-4 rounded-3xl bg-white p-3 shadow-soft transition active:scale-[.98] ${p.soldOut ? 'opacity-50 grayscale' : ''}`}>
             <div className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-cream-deep">
-              <Drink colors={p.colors} hot={p.hot} bakery={p.category === 'bakery'} className="h-16 w-16" />
+              <Drink product={p} className="h-16 w-16" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 font-medium">
                 <span className="truncate">{p.name}</span>
-                {p.badge && <span className="shrink-0 rounded-md bg-sage-soft px-1.5 text-[11px] text-sage">{p.badge}</span>}
+                {p.soldOut ? <span className="shrink-0 rounded-md bg-espresso px-1.5 text-[11px] text-cream">หมด</span> : p.badge && <span className="shrink-0 rounded-md bg-sage-soft px-1.5 text-[11px] text-sage">{p.badge}</span>}
               </p>
               <p className="truncate text-xs text-espresso-soft">{p.desc}</p>
               <p className="mt-1 font-semibold text-clay">฿{p.price}</p>
             </div>
-            <button aria-label={`เลือก ${p.name}`} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-espresso text-cream transition active:scale-90">
+            <button aria-label={`เลือก ${p.name}`} disabled={p.soldOut} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-espresso text-cream transition active:scale-90 disabled:bg-sand">
               <Plus size={20} />
             </button>
           </li>

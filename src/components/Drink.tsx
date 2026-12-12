@@ -1,8 +1,13 @@
-// รูปเครื่องดื่ม/เบเกอรี่แบบ SVG (placeholder แทนรูปสินค้าจริง)
-type Props = { colors: [string, string]; hot?: boolean; bakery?: boolean; className?: string }
+import type { Product } from '../data'
 
-export default function Drink({ colors, hot, bakery, className = 'h-20 w-20' }: Props) {
-  const [bottom, top] = colors
+// รูปสินค้า: ถ้ามีรูปจริง (image_url) ใช้รูปนั้น, ไม่มีก็วาดแก้ว SVG จากสีที่ตั้งไว้
+type Props = { product: Pick<Product, 'colors' | 'hot' | 'category' | 'imageUrl'>; className?: string }
+
+export default function Drink({ product, className = 'h-20 w-20' }: Props) {
+  if (product.imageUrl) return <img src={product.imageUrl} alt="" className={`${className} rounded-2xl object-cover`} />
+  const hot = product.hot
+  const bakery = product.category === 'bakery'
+  const [bottom, top] = product.colors
   const clipId = 'c' + (bottom + top).replace(/#/g, '')
   if (bakery) {
     return (
