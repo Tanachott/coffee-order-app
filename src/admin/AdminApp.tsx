@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ClipboardList, Coffee, LayoutGrid, LogOut, Percent, Sparkles } from 'lucide-react'
+import { BarChart3, ClipboardList, Coffee, History, LayoutGrid, LogOut, Percent, Sparkles, Store, Users } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { SHOP_NAME } from '../data'
 import { DEMO } from '../config'
-import { AdminCtx } from './AdminContext'
+import { AdminCtx, type Role } from './AdminContext'
+import ReportsAdmin from './ReportsAdmin'
+import OrderHistory from './OrderHistory'
+import BranchesAdmin from './BranchesAdmin'
+import TeamAdmin from './TeamAdmin'
 import { Btn, Field, Input } from './ui'
 import OrdersBoard from './OrdersBoard'
 import ProductsAdmin from './ProductsAdmin'
@@ -13,17 +17,22 @@ import CategoriesAdmin from './CategoriesAdmin'
 import ToppingsAdmin from './ToppingsAdmin'
 import PromosAdmin from './PromosAdmin'
 
+// staff เห็นแค่แท็บที่มี staff: true (ฐานข้อมูลก็บล็อกสิทธิ์ซ้ำอีกชั้น)
 const tabs = [
-  { to: '/admin', label: 'ออเดอร์', Icon: ClipboardList, end: true },
-  { to: '/admin/menu', label: 'เมนู', Icon: Coffee },
+  { to: '/admin', label: 'ออเดอร์สด', Icon: ClipboardList, end: true, staff: true },
+  { to: '/admin/reports', label: 'ยอดขาย', Icon: BarChart3 },
+  { to: '/admin/history', label: 'ประวัติออเดอร์', Icon: History },
+  { to: '/admin/menu', label: 'เมนู / ของหมด', Icon: Coffee, staff: true },
   { to: '/admin/categories', label: 'หมวดหมู่', Icon: LayoutGrid },
   { to: '/admin/toppings', label: 'ท็อปปิ้ง', Icon: Sparkles },
   { to: '/admin/promos', label: 'โปรโมชัน', Icon: Percent },
+  { to: '/admin/branches', label: 'สาขา', Icon: Store, staff: true },
+  { to: '/admin/team', label: 'ทีมงาน', Icon: Users },
 ]
 
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null>(null)
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
+  const [role, setRole] = useState<Role | null | undefined>(undefined) // undefined = กำลังตรวจ, null = ไม่มีสิทธิ์
   const [isDemo, setIsDemo] = useState(false)
   const [ready, setReady] = useState(false)
   const nav = useNavigate()
@@ -36,8 +45,8 @@ export default function AdminApp() {
   }, [])
 
   useEffect(() => {
-    if (!supabase || !session) { setIsAdmin(null); return }
-    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(!!data))
+    if (!supabase || !session) { setRole(undefined); return }
+    supabase.rpc('my_role').then(({ data }) => setRole((data as Role | null) ?? null))
     supabase.rpc('is_demo_admin').then(({ data }) => setIsDemo(!!data))
   }, [session])
 
@@ -54,12 +63,13 @@ export default function AdminApp() {
   }
   if (!ready) return <Shell><p className="p-10 text-center">กำลังโหลด...</p></Shell>
   if (!session) return <Shell><Login /></Shell>
-  if (isAdmin === null) return <Shell><p className="p-10 text-center">กำลังตรวจสิทธิ์...</p></Shell>
-  if (!isAdmin) {
+  if (role === undefined) return <Shell><p className="p-10 text-center">กำลังตรวจสิทธิ์...</p></Shell>
+  if (!role) {
     return (
       <Shell>
         <div className="mx-auto max-w-md p-8 text-center">
-          <h1 className="text-xl font-semibold">บัญชีนี้ไม่ใช่ผู้จัดการ</h1>
+          <h1 className="text-xl font-semibold">บัญชีนี้ยังไม่ได้อยู่ในทีม</h1>
+          <p className="mt-2 text-sm">แจ้งเจ้าของร้านให้เพิ่มอีเมลนี้ในหน้า "ทีมงาน"</p>
           <p className="mt-2 text-sm text-espresso-soft">{session.user.email}</p>
           <Btn className="mt-6" onClick={() => supabase!.auth.signOut()}>ออกจากระบบ</Btn>
         </div>
@@ -68,18 +78,20 @@ export default function AdminApp() {
   }
 
   return (
-    <AdminCtx.Provider value={{ isDemo }}>
+    <AdminCtx.Provider value={{ isDemo, role }}>
     <Shell>
       {isDemo && (
         <div className="bg-sage px-4 py-2 text-center text-sm text-white">
-          โหมดเดโม: ลองแก้เมนู ตั้งของหมด หรือรับออเดอร์ได้เลย · ข้อมูลรีเซ็ตอัตโนมัติทุกต้นชั่วโมง · ลบข้อมูลไม่ได้ ·{' '}
-          <a href="#/showcase" className="underline">ดูหน้าโชว์คู่</a>
+          โหมดเดโม ({role === 'owner' ? 'เจ้าของร้าน' : 'พนักงาน'}) · ลองได้ทุกอย่าง ข้อมูลรีเซ็ตทุกต้นชั่วโมง · ลบข้อมูลไม่ได้ ·{' '}
+          <button className="underline" onClick={async () => { await supabase!.auth.signInWithPassword({ email: role === 'owner' ? DEMO.staffEmail : DEMO.ownerEmail, password: DEMO.password }); nav('/admin') }}>
+            สลับเป็น{role === 'owner' ? 'พนักงาน' : 'เจ้าของร้าน'}
+          </button>{' '}· <a href="#/showcase" className="underline">หน้าโชว์คู่</a>
         </div>
       )}
       <div className="mx-auto flex max-w-6xl flex-col md:flex-row">
         <nav className="sticky top-0 z-20 flex gap-1 overflow-x-auto bg-cream p-3 no-scrollbar md:h-screen md:w-52 md:flex-col md:p-4">
-          <p className="hidden px-3 pb-4 text-lg font-semibold md:block">{SHOP_NAME}<span className="block text-xs font-normal text-espresso-soft">ระบบหลังร้าน</span></p>
-          {tabs.map(({ to, label, Icon, end }) => (
+          <p className="hidden px-3 pb-4 text-lg font-semibold md:block">{SHOP_NAME}<span className="block text-xs font-normal text-espresso-soft">ระบบหลังร้าน · {role === 'owner' ? 'เจ้าของร้าน' : 'พนักงาน'}</span></p>
+          {tabs.filter((t) => role === 'owner' || t.staff).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end}
               className={({ isActive }) => `flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm ${isActive ? 'bg-espresso text-cream' : 'hover:bg-cream-deep'}`}>
               <Icon size={18} /> {label}
@@ -93,9 +105,17 @@ export default function AdminApp() {
           <Routes>
             <Route path="/admin" element={<OrdersBoard />} />
             <Route path="/admin/menu" element={<ProductsAdmin />} />
-            <Route path="/admin/categories" element={<CategoriesAdmin />} />
-            <Route path="/admin/toppings" element={<ToppingsAdmin />} />
-            <Route path="/admin/promos" element={<PromosAdmin />} />
+            {role === 'owner' && <Route path="/admin/categories" element={<CategoriesAdmin />} />}
+            {role === 'owner' && <Route path="/admin/toppings" element={<ToppingsAdmin />} />}
+            <Route path="/admin/branches" element={<BranchesAdmin />} />
+            {role === 'owner' && (
+              <>
+                <Route path="/admin/promos" element={<PromosAdmin />} />
+                <Route path="/admin/reports" element={<ReportsAdmin />} />
+                <Route path="/admin/history" element={<OrderHistory />} />
+                <Route path="/admin/team" element={<TeamAdmin />} />
+              </>
+            )}
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </main>
@@ -116,15 +136,19 @@ function Login() {
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const demoLogin = async () => {
+  const [signup, setSignup] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
+
+  const demoLogin = async (as: 'owner' | 'staff' = 'owner') => {
     setBusy(true)
-    const { error } = await supabase!.auth.signInWithPassword({ email: DEMO.email, password: DEMO.password })
+    const { error } = await supabase!.auth.signInWithPassword({ email: as === 'owner' ? DEMO.ownerEmail : DEMO.staffEmail, password: DEMO.password })
     setBusy(false)
     setErr(error ? 'ยังไม่ได้เปิดบัญชีเดโม (ดูขั้นตอนใน README)' : null)
   }
   // ลิงก์ #/admin?demo=1 → เข้าบัญชีเดโมอัตโนมัติ (ใช้ในหน้าโชว์คู่)
   useEffect(() => {
-    if (DEMO.enabled && new URLSearchParams(search).get('demo') === '1') demoLogin()
+    const q = new URLSearchParams(search).get('demo')
+    if (DEMO.enabled && q) demoLogin(q === 'staff' ? 'staff' : 'owner')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -134,21 +158,37 @@ function Login() {
       onSubmit={async (e) => {
         e.preventDefault()
         setBusy(true)
+        if (signup) {
+          const { data, error } = await supabase!.auth.signUp({ email, password })
+          setBusy(false)
+          if (error) return setErr(error.message)
+          setErr(null)
+          setInfo(data.session ? 'สมัครแล้ว แจ้งเจ้าของร้านให้เพิ่มอีเมลนี้ในหน้า "ทีมงาน"' : 'สมัครแล้ว กรุณายืนยันอีเมลในกล่องจดหมาย จากนั้นแจ้งเจ้าของร้านให้เพิ่มเข้าทีม')
+          return
+        }
         const { error } = await supabase!.auth.signInWithPassword({ email, password })
         setBusy(false)
         setErr(error ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : null)
       }}
     >
       <img src="./favicon.svg" alt="" className="h-12 w-12" />
-      <h1 className="text-2xl font-semibold">เข้าสู่ระบบผู้จัดการ</h1>
+      <h1 className="text-2xl font-semibold">{signup ? 'สมัครบัญชีพนักงาน' : 'เข้าสู่ระบบหลังร้าน'}</h1>
       <Field label="อีเมล"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></Field>
-      <Field label="รหัสผ่าน"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></Field>
+      <Field label="รหัสผ่าน" hint={signup ? 'อย่างน้อย 6 ตัว' : undefined}><Input type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={signup ? 'new-password' : 'current-password'} /></Field>
       {err && <p className="text-sm text-red-700">{err}</p>}
-      <Btn tone="clay" className="w-full py-3" disabled={busy}>{busy ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}</Btn>
+      {info && <p className="rounded-xl bg-sage-soft p-3 text-sm">{info}</p>}
+      <Btn tone="clay" className="w-full py-3" disabled={busy}>{busy ? 'กำลังดำเนินการ...' : signup ? 'สมัคร' : 'เข้าสู่ระบบ'}</Btn>
+      <button type="button" onClick={() => { setSignup(!signup); setErr(null); setInfo(null) }} className="block w-full text-center text-sm text-clay underline">
+        {signup ? 'มีบัญชีแล้ว? เข้าสู่ระบบ' : 'พนักงานใหม่? สมัครบัญชีพนักงาน'}
+      </button>
       {DEMO.enabled && (
         <div className="border-t border-cream-deep pt-4 text-center">
-          <Btn type="button" tone="dark" className="w-full py-3" disabled={busy} onClick={demoLogin}>ลองเข้าหน้าผู้จัดการ (เดโม)</Btn>
-          <p className="mt-2 text-xs text-espresso-soft">หรือกรอกเอง: {DEMO.email} / {DEMO.password}</p>
+          <p className="mb-2 text-sm font-medium">ลองใช้งานเดโม</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Btn type="button" tone="dark" className="py-3" disabled={busy} onClick={() => demoLogin('owner')}>เข้าแบบเจ้าของร้าน</Btn>
+            <Btn type="button" tone="ghost" className="py-3" disabled={busy} onClick={() => demoLogin('staff')}>เข้าแบบพนักงาน</Btn>
+          </div>
+          <p className="mt-2 text-xs text-espresso-soft">รหัสผ่านเดโม: {DEMO.password}</p>
         </div>
       )}
     </form>

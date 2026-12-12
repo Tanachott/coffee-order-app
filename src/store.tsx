@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useMenu } from './menu'
 import { supabase } from './lib/supabase'
 import type { Order } from './lib/db'
+import { deliveryFeeFor, type PaymentMethod } from './data'
 
 export type CartOptions = {
   sweetness?: string
@@ -24,7 +25,8 @@ type State = {
   lastCheckIn: string | null
   cart: CartLine[]
   mode: Mode
-  store: string
+  branchId: string
+  payment: PaymentMethod
   lastChoice: { sweetness?: string; ice?: string } // จำความหวาน/น้ำแข็งล่าสุด ใช้เป็นค่าเริ่มต้นแก้วถัดไป
   myOrders: MyOrder[]
   demoOrders: Order[] // ใช้เฉพาะโหมดทดลอง (ยังไม่เชื่อมฐานข้อมูล)
@@ -41,13 +43,14 @@ const initial: State = {
   lastCheckIn: null,
   cart: [],
   mode: 'pickup',
-  store: 'สาขาสยาม',
+  branchId: 'siam',
+  payment: 'cash',
   lastChoice: {},
   myOrders: [],
   demoOrders: [],
 }
 
-const KEY = 'mellow-state-v3'
+const KEY = 'mellow-state-v4'
 
 // เมนูเดียวกันที่ตัวเลือกเหมือนกันจะรวมเป็นบรรทัดเดียว
 const lineKey = (productId: string, o: CartOptions) =>
@@ -80,6 +83,8 @@ function useStoreValue() {
 
   const cartCount = state.cart.reduce((s, l) => s + l.qty, 0)
   const cartTotal = state.cart.reduce((s, l) => s + menu.unitPrice(l.productId, l.toppings) * l.qty, 0)
+  // สาขาที่เลือก (ถ้าสาขาเดิมไม่มีแล้ว ใช้สาขาแรกที่เปิด)
+  const branch = menu.branches.find((b) => b.id === state.branchId) ?? menu.branches.find((b) => b.isOpen) ?? menu.branches[0]
 
   return useMemo(() => {
     // ส่งออเดอร์: เชื่อมฐานข้อมูลแล้ว → ให้เซิร์ฟเวอร์คำนวณราคา, ยังไม่เชื่อม → เก็บในเครื่อง
@@ -91,8 +96,8 @@ function useStoreValue() {
       if (supabase) {
         const { data, error } = await supabase.rpc('place_order', {
           p_customer_name: state.userName, p_phone: state.phone || null, p_mode: state.mode,
-          p_store: state.mode === 'pickup' ? state.store : null, p_address: state.mode === 'delivery' ? state.address : null,
-          p_items: items, p_promo_code: promoCode,
+          p_branch_id: branch?.id, p_address: state.mode === 'delivery' ? state.address : null,
+          p_items: items, p_promo_code: promoCode, p_payment_method: state.payment,
         })
         if (error) throw new Error(error.message)
         const row = (data as { id: string; order_no: number; total: number }[])[0]
@@ -100,10 +105,11 @@ function useStoreValue() {
       } else {
         const percent = promoCode ? menu.banners.find((b) => b.code === promoCode)?.percent ?? 0 : 0
         const discount = Math.round((cartTotal * percent) / 100)
-        id = crypto.randomUUID(); no = state.demoOrders.length + 1; total = cartTotal - discount
+        const fee = deliveryFeeFor(branch, state.mode, cartTotal - discount)
+        id = crypto.randomUUID(); no = state.demoOrders.length + 1; total = cartTotal - discount + fee
         const order: Order = {
           id, order_no: no, created_at: new Date().toISOString(), status: 'received', mode: state.mode,
-          store: state.store, items: state.cart.map((l) => ({
+          store: branch?.name, branch_id: branch?.id, payment_method: state.payment, delivery_fee: fee, items: state.cart.map((l) => ({
             product_id: l.productId, name: menu.productById.get(l.productId)?.name ?? '', qty: l.qty,
             unit_price: menu.unitPrice(l.productId, l.toppings), sweetness: l.sweetness, ice: l.ice, note: l.note,
             toppings: l.toppings.map((t) => menu.topById.get(t)!).filter(Boolean),
@@ -131,7 +137,9 @@ function useStoreValue() {
       placeOrder,
       notify: setToast,
       setMode: (mode: Mode) => setState((s) => ({ ...s, mode })),
-      setStore: (store: string) => setState((s) => ({ ...s, store })),
+      branch,
+      setBranch: (branchId: string) => setState((s) => ({ ...s, branchId })),
+      setPayment: (payment: PaymentMethod) => setState((s) => ({ ...s, payment })),
       setName: (userName: string) => setState((s) => ({ ...s, userName })),
       setContact: (c: { userName?: string; phone?: string; address?: string }) => setState((s) => ({ ...s, ...c })),
       topUp: (amount: number) => setState((s) => ({ ...s, balance: s.balance + amount })),
@@ -154,7 +162,7 @@ function useStoreValue() {
       checkIn: (reward: number) =>
         setState((s) => ({ ...s, points: s.points + reward, checkInDay: (s.checkInDay % 7) + 1, lastCheckIn: today })),
     }
-  }, [state, toast, checkedInToday, cartCount, cartTotal, today, menu])
+  }, [state, toast, checkedInToday, cartCount, cartTotal, today, menu, branch])
 }
 
 type Store = ReturnType<typeof useStoreValue>

@@ -14,7 +14,8 @@ const blank = (category: string): Product => ({
 })
 
 export default function ProductsAdmin() {
-  const { isDemo } = useAdmin()
+  const { isDemo, isOwner } = useAdmin()
+  const { toppings } = useMenu()
   const { products, categories, reload } = useMenu()
   const [edit, setEdit] = useState<{ p: Product; isNew: boolean } | null>(null)
   const [q, setQ] = useState('')
@@ -25,8 +26,14 @@ export default function ProductsAdmin() {
     [categories, products, q],
   )
 
-  const patch = async (p: Product, change: Partial<Product>) => {
-    const { error } = await supabase!.from('products').update(fromProduct({ ...p, ...change })).eq('id', p.id)
+  // ตั้งของหมดผ่านฟังก์ชันเฉพาะ (พนักงานใช้ได้ แต่แก้ช่องอื่นไม่ได้)
+  const setSoldOut = async (p: Product, soldOut: boolean) => {
+    const { error } = await supabase!.rpc('set_product_sold_out', { p_id: p.id, p_sold_out: soldOut })
+    if (error) window.alert(error.message)
+    reload()
+  }
+  const setToppingActive = async (id: string, active: boolean) => {
+    const { error } = await supabase!.rpc('set_topping_active', { p_id: id, p_active: active })
     if (error) window.alert(error.message)
     reload()
   }
@@ -56,10 +63,13 @@ export default function ProductsAdmin() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">เมนู</h1>
+        <div>
+          <h1 className="text-2xl font-semibold">เมนู / ของหมด</h1>
+          {!isOwner && <p className="text-sm text-espresso-soft">กดสวิตช์เมื่อเมนูหรือท็อปปิ้งหมด ลูกค้าจะสั่งไม่ได้ทันที</p>}
+        </div>
         <div className="flex gap-2">
           <Input placeholder="ค้นหาเมนู" value={q} onChange={(e) => setQ(e.target.value)} className="w-48" />
-          <Btn tone="clay" onClick={() => setEdit({ p: blank(categories[0]?.id ?? ''), isNew: true })}>+ เพิ่มเมนู</Btn>
+          {isOwner && <Btn tone="clay" onClick={() => setEdit({ p: blank(categories[0]?.id ?? ''), isNew: true })}>+ เพิ่มเมนู</Btn>}
         </div>
       </div>
 
@@ -74,14 +84,27 @@ export default function ProductsAdmin() {
                   <p className="font-medium">{p.name} {!p.active && <span className="text-xs text-espresso-soft">(ซ่อนอยู่)</span>}</p>
                   <p className="text-sm text-clay">฿{p.price}</p>
                 </div>
-                <Toggle on={!p.soldOut} onChange={(v) => patch(p, { soldOut: !v })} label={p.soldOut ? 'หมด' : 'มีขาย'} />
-                <Btn tone="ghost" onClick={() => setEdit({ p: { ...p }, isNew: false })}>แก้ไข</Btn>
+                <Toggle on={!p.soldOut} onChange={(v) => setSoldOut(p, !v)} label={p.soldOut ? 'หมด' : 'มีขาย'} />
+                {isOwner && <Btn tone="ghost" onClick={() => setEdit({ p: { ...p }, isNew: false })}>แก้ไข</Btn>}
               </Card>
             ))}
           </div>
         </section>
       ))}
 
+      {!isOwner && (
+        <section className="mt-8">
+          <h2 className="mb-2 font-semibold">ท็อปปิ้ง</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {toppings.map((t) => (
+              <Card key={t.id} className="flex items-center justify-between py-3">
+                <span>{t.name}</span>
+                <Toggle on={t.active} onChange={(v) => setToppingActive(t.id, v)} label={t.active ? 'มี' : 'หมด'} />
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
       {edit && (
         <Modal title={edit.isNew ? 'เพิ่มเมนู' : `แก้ไข ${edit.p.name}`} onClose={() => setEdit(null)}>
           <div className="space-y-3">

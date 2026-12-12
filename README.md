@@ -63,7 +63,7 @@ push เข้า `main` แล้ว GitHub Actions (`.github/workflows/deploy.
    ```sql
    insert into public.admins (user_id) select id from auth.users where email = 'อีเมลผู้จัดการ';
    ```
-6. (แนะนำ) **Authentication → Sign In / Providers** ปิด *Allow new users to sign up*
+6. **Authentication → Sign In / Providers**: เปิด *Allow new users to sign up* ไว้ (พนักงานสมัครบัญชีเองได้ แต่จะเข้าหลังร้านได้ก็ต่อเมื่อเจ้าของร้านเพิ่มเข้าทีม)
 7. **Project Settings → API Keys / Data API** คัดลอก *Project URL* และ *anon / publishable key*
 8. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret** เพิ่ม 2 ตัว:
    - `VITE_SUPABASE_URL` = Project URL
@@ -74,16 +74,30 @@ push เข้า `main` แล้ว GitHub Actions (`.github/workflows/deploy.
 
 ทดสอบบนเครื่อง: สร้างไฟล์ `.env.local` ตาม `.env.example` แล้ว `npm run dev`
 
+## สิทธิ์ผู้ใช้หลังร้าน
+
+| | เจ้าของร้าน | พนักงาน |
+|---|---|---|
+| ออเดอร์สด / เปลี่ยนสถานะ / พิมพ์ใบออเดอร์ | ✓ | ✓ (เห็น 2 วันล่าสุด) |
+| ตั้งเมนู/ท็อปปิ้งหมด, เปิด-ปิดสาขา | ✓ | ✓ |
+| แก้เมนู ราคา หมวด ท็อปปิ้ง โปรโมชัน สาขา | ✓ | ✗ |
+| รายงานยอดขาย, ประวัติออเดอร์, ส่งออก CSV | ✓ | ✗ |
+| จัดการทีมงาน | ✓ | ✗ |
+
+สิทธิ์ถูกบังคับที่ฐานข้อมูล (RLS + ฟังก์ชัน) ไม่ใช่แค่ซ่อนปุ่ม — พนักงานเรียก API ตรงก็ดูยอดขายหรือแก้ราคาไม่ได้
+
+เพิ่มพนักงาน: ให้พนักงานกด "สมัครบัญชีพนักงาน" ที่ `#/admin` → เจ้าของร้านใส่อีเมลในหน้า **ทีมงาน**
+
 ## โหมดเดโม (สำหรับโชว์ผลงาน)
 
 - `#/showcase` — หน้าโชว์คู่: มือถือลูกค้า + จอผู้จัดการ ลองสั่งแล้วออเดอร์เด้งให้เห็นทันที
-- `#/admin` มีปุ่ม **ลองเข้าหน้าผู้จัดการ (เดโม)** (บัญชี `demo@mellowroast.app` / `mellowdemo`)
-- บัญชีเดโม: แก้เมนู/ราคา/ของหมด/รับออเดอร์ได้ แต่ **ลบข้อมูลไม่ได้**, เพิ่มข้อมูลได้จำกัด, เปลี่ยนรหัสผ่าน/อีเมลไม่ได้
-- ข้อมูลทั้งหมดรีเซ็ตกลับเป็นเมนูตั้งต้น + ออเดอร์ตัวอย่าง 3 รายการ **ทุกต้นชั่วโมง** (pg_cron)
+- `#/admin` มีปุ่ม **เข้าแบบเจ้าของร้าน** / **เข้าแบบพนักงาน** (รหัสผ่าน `mellowdemo`) · ลิงก์ตรง `#/admin?demo=owner` หรือ `?demo=staff`
+- บัญชีเดโม: แก้เมนู/ราคา/ของหมด/รับออเดอร์ได้ แต่ **ลบข้อมูลไม่ได้**, เพิ่มทีมงานไม่ได้, เพิ่มข้อมูลได้จำกัด, เปลี่ยนรหัสผ่าน/อีเมลไม่ได้
+- ข้อมูลทั้งหมดรีเซ็ตกลับเป็นเมนูตั้งต้น + ยอดขาย 14 วันย้อนหลัง + ออเดอร์ตัวอย่าง 3 รายการ **ทุกต้นชั่วโมง** (pg_cron)
 - กันสแปม: ร้านเดโมรับออเดอร์ได้ไม่เกิน 30 ออเดอร์ต่อ 10 นาที
 
 ตั้งค่า (ทำหลังขั้นตอนด้านบน):
-1. **Authentication → Users → Add user**: อีเมล `demo@mellowroast.app` รหัส `mellowdemo` ติ๊ก *Auto Confirm User*
+1. **Authentication → Users → Add user** สร้าง 2 บัญชี รหัส `mellowdemo` ทั้งคู่ ติ๊ก *Auto Confirm User*: `demo-owner@mellowroast.app` และ `demo-staff@mellowroast.app`
 2. **SQL Editor** → วางไฟล์ `supabase/demo.sql` → **Run** (ถ้าขึ้น error เรื่อง pg_cron ให้ไปที่ **Database → Extensions** เปิด `pg_cron` แล้วรันใหม่)
 
 ส่งงานให้ร้านจริง: ไม่ต้องรัน `demo.sql` และตั้ง secret `VITE_DEMO=false` เพื่อซ่อนปุ่มเดโม

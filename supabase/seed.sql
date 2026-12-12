@@ -35,3 +35,10 @@ on conflict (id) do nothing;
 insert into public.promotions (code, description, percent, active, show_banner) values
   ('MELLOW20', 'ใช้โค้ด MELLOW20 ลด 20% ทั้งตะกร้า', 20, true, true)
 on conflict (code) do nothing;
+
+insert into public.branches (id, name, address, hours, is_open, pickup, delivery, delivery_fee, free_delivery_min, sort_order) values
+  ('siam', 'สาขาสยาม', 'ชั้น 1 อาคารตัวอย่าง ถ.พระราม 1', '07:00-20:00', true, true, true, 30, 150, 1),
+  ('asok', 'สาขาอโศก', 'ใกล้ BTS อโศก ทางออก 3', '07:00-18:00', true, true, true, 35, 200, 2),
+  ('ari', 'สาขาอารีย์', 'ซ.อารีย์ 1', '08:00-17:00', true, true, false, 0, 0, 3),
+  ('bangna', 'สาขาบางนา', 'ถ.บางนา-ตราด กม.3', '08:00-19:00', false, true, true, 40, 250, 4)
+on conflict (id) do nothing;

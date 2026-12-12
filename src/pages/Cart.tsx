@@ -4,18 +4,20 @@ import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import { useStore } from '../store'
 import { useMenu } from '../menu'
 import { supabase } from '../lib/supabase'
+import { deliveryFeeFor, paymentLabel, type PaymentMethod } from '../data'
 import TopBar from '../components/TopBar'
 import Drink from '../components/Drink'
 
 export default function Cart() {
-  const { state, changeQty, cartTotal, placeOrder, notify, setContact } = useStore()
+  const { state, changeQty, cartTotal, placeOrder, notify, setContact, branch, setPayment } = useStore()
   const { productById, topById, unitPrice, banners } = useMenu()
   const nav = useNavigate()
   const [code, setCode] = useState('')
   const [applied, setApplied] = useState<{ code: string; percent: number } | null>(null)
   const [sending, setSending] = useState(false)
   const discount = applied ? Math.round((cartTotal * applied.percent) / 100) : 0
-  const total = cartTotal - discount
+  const fee = deliveryFeeFor(branch, state.mode, cartTotal - discount)
+  const total = cartTotal - discount + fee
   const lines = state.cart.filter((l) => productById.has(l.productId))
 
   const applyCode = async () => {
@@ -52,7 +54,7 @@ export default function Cart() {
       <div className="px-6 pt-6">
         <button onClick={() => nav(-1)} aria-label="กลับ" className="grid h-10 w-10 place-items-center rounded-2xl bg-white shadow-soft"><ArrowLeft size={20} /></button>
       </div>
-      <TopBar title="ตะกร้า" subtitle={state.mode === 'pickup' ? `รับเองที่ ${state.store}` : 'จัดส่งถึงที่อยู่ของฉัน'} />
+      <TopBar title="ตะกร้า" subtitle={`${state.mode === 'pickup' ? 'รับเองที่' : 'จัดส่งจาก'} ${branch?.name ?? ''}`} />
       {lines.length === 0 ? (
         <div className="p-10 text-center text-espresso-soft">
           <p>ยังไม่มีสินค้าในตะกร้า</p>
@@ -95,6 +97,17 @@ export default function Cart() {
             )}
           </section>
 
+          <section className="mt-4 rounded-3xl bg-white p-4 shadow-soft">
+            <h2 className="font-semibold">วิธีชำระเงิน</h2>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(Object.keys(paymentLabel) as PaymentMethod[]).map((m) => (
+                <button key={m} onClick={() => setPayment(m)} className={`rounded-xl py-2.5 text-sm ${state.payment === m ? 'bg-espresso text-cream' : 'bg-cream'}`}>{paymentLabel[m]}</button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-espresso-soft">{state.payment === 'cash' ? 'จ่ายที่ร้าน หรือกับพนักงานส่ง' : 'โอนตอนรับสินค้า แสดงสลิปให้พนักงาน'}</p>
+          </section>
+          {branch && !branch.isOpen && <p className="mt-4 rounded-2xl bg-clay-soft p-3 text-sm text-clay-dark">{branch.name} ปิดรับออเดอร์อยู่ เลือกสาขาอื่นในหน้าเมนู</p>}
+
           <div className="mt-4 flex gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="โค้ดส่วนลด" className="h-12 flex-1 rounded-2xl bg-white px-4 uppercase shadow-sm outline-none" />
             <button onClick={applyCode} className="rounded-2xl bg-sage px-5 text-white">ใช้</button>
@@ -102,8 +115,9 @@ export default function Cart() {
           <dl className="mt-5 space-y-2 rounded-3xl bg-white p-5 text-sm shadow-soft">
             <div className="flex justify-between"><dt>ยอดรวม</dt><dd>฿{cartTotal.toFixed(2)}</dd></div>
             {discount > 0 && <div className="flex justify-between text-sage"><dt>ส่วนลด ({applied?.code})</dt><dd>-฿{discount.toFixed(2)}</dd></div>}
+            {state.mode === 'delivery' && <div className="flex justify-between"><dt>ค่าส่ง {fee === 0 && branch?.freeDeliveryMin ? '(ส่งฟรี)' : ''}</dt><dd>฿{fee.toFixed(2)}</dd></div>}
             <div className="flex justify-between border-t border-dashed border-sand pt-2 text-lg font-semibold"><dt>ยอดชำระ</dt><dd>฿{total.toFixed(2)}</dd></div>
-            <p className="text-xs text-espresso-soft">ชำระเงินที่ร้าน หรือกับพนักงานส่ง</p>
+
           </dl>
           <button disabled={sending} onClick={submit} className="mt-5 w-full rounded-2xl bg-clay py-4 font-semibold text-white shadow-soft disabled:opacity-60">
             {sending ? 'กำลังส่ง...' : `ยืนยันสั่งซื้อ ฿${total.toFixed(0)}`}

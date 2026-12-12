@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bike, Phone, Store } from 'lucide-react'
+import { Bike, Phone, Printer, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { statusLabel, type Order, type OrderStatus } from '../lib/db'
+import { normOrder, statusLabel, type Order, type OrderStatus } from '../lib/db'
+import { paymentLabel } from '../data'
+import { useAdmin } from './AdminContext'
+import { printTicket } from './print'
 import OrderItems from '../components/OrderItems'
 import { Btn } from './ui'
 
@@ -30,6 +33,7 @@ function beep() {
 }
 
 export default function OrdersBoard() {
+  const { isOwner } = useAdmin()
   const [orders, setOrders] = useState<Order[]>([])
   const [showDone, setShowDone] = useState(false)
   const [live, setLive] = useState(false)
@@ -40,7 +44,7 @@ export default function OrdersBoard() {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
     const { data, error } = await supabase!.from('orders').select('*').gte('created_at', since).order('created_at', { ascending: true })
     if (error || !data) return
-    const list = data.map((o) => ({ ...o, subtotal: Number(o.subtotal), discount: Number(o.discount), total: Number(o.total) })) as Order[]
+    const list = data.map(normOrder)
     if (known.current) {
       const fresh = list.filter((o) => !known.current!.has(o.id))
       if (fresh.length) { beep(); setFlash(`ออเดอร์ใหม่ #${fresh.map((o) => o.order_no).join(', #')}`) }
@@ -68,7 +72,7 @@ export default function OrdersBoard() {
 
   const setStatus = async (id: string, status: OrderStatus) => {
     setOrders((xs) => xs.map((o) => (o.id === id ? { ...o, status } : o)))
-    const { error } = await supabase!.from('orders').update({ status }).eq('id', id)
+    const { error } = await supabase!.rpc('set_order_status', { p_id: id, p_status: status })
     if (error) { alertError(error.message); load() }
   }
 
@@ -82,7 +86,7 @@ export default function OrdersBoard() {
           <h1 className="text-2xl font-semibold">ออเดอร์เข้า</h1>
           <p className="text-sm text-espresso-soft">
             <span className={`mr-1 inline-block h-2 w-2 rounded-full ${live ? 'bg-sage' : 'bg-sand'}`} />
-            {live ? 'อัปเดตสด' : 'กำลังเชื่อมต่อ...'} · 24 ชม.ล่าสุด {orders.length} ออเดอร์ · ยอด ฿{todayTotal.toLocaleString()}
+            {live ? 'อัปเดตสด' : 'กำลังเชื่อมต่อ...'} · 24 ชม.ล่าสุด {orders.length} ออเดอร์{isOwner && ` · ยอด ฿${todayTotal.toLocaleString()}`}
           </p>
         </div>
         <Btn tone="ghost" onClick={beep}>ทดสอบเสียง</Btn>
@@ -118,7 +122,7 @@ export default function OrdersBoard() {
   )
 }
 
-function OrderCard({ order: o, onStatus }: { order: Order; onStatus: (id: string, s: OrderStatus) => void }) {
+export function OrderCard({ order: o, onStatus }: { order: Order; onStatus: (id: string, s: OrderStatus) => void }) {
   const n = next[o.status]
   const mins = Math.round((Date.now() - new Date(o.created_at).getTime()) / 60000)
   return (
@@ -137,8 +141,10 @@ function OrderCard({ order: o, onStatus }: { order: Order; onStatus: (id: string
       {o.phone && <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-1 text-xs text-clay"><Phone size={12} /> {o.phone}</a>}
       <div className="mt-3 border-t border-cream-deep pt-3"><OrderItems items={o.items} dark /></div>
       {o.promo_code && <p className="mt-2 text-xs text-sage">โค้ด {o.promo_code} ลด ฿{o.discount}</p>}
+      <p className="mt-1 text-xs text-espresso-soft">{o.payment_method && paymentLabel[o.payment_method]}{!!o.delivery_fee && ` · ค่าส่ง ฿${o.delivery_fee}`}</p>
       <footer className="mt-3 flex gap-2">
         {n && <Btn tone="clay" className="flex-1" onClick={() => onStatus(o.id, n.to)}>{n.label}</Btn>}
+        <Btn tone="ghost" aria-label="พิมพ์ใบออเดอร์" onClick={() => printTicket(o)}><Printer size={16} /></Btn>
         {o.status !== 'completed' && o.status !== 'cancelled' && (
           <Btn tone="danger" onClick={() => confirmCancel() && onStatus(o.id, 'cancelled')}>ยกเลิก</Btn>
         )}

@@ -22,7 +22,7 @@ const promos = [
 ]
 
 export default function Home() {
-  const { state, setMode, checkedInToday } = useStore()
+  const { state, setMode, checkedInToday, branch } = useStore()
   const { visibleProducts, banners } = useMenu()
   const nav = useNavigate()
   const [selected, setSelected] = useState<Product | null>(null)
@@ -66,8 +66,8 @@ export default function Home() {
       {/* วิธีรับสินค้า: การ์ดแนวนอน 2 ใบ */}
       <section className="mt-6 space-y-3 px-6">
         <h2 className="font-semibold">วันนี้รับแบบไหนดี?</h2>
-        <ModeCard Icon={Store} title="รับเองที่ร้าน" desc={`${state.store} · พร้อมใน ~10 นาที`} tone="bg-sage-soft text-sage" onClick={() => go('pickup')} />
-        <ModeCard Icon={Bike} title="ส่งถึงบ้าน" desc="ส่งฟรีเมื่อสั่งครบ 150 บาท" tone="bg-clay-soft text-clay" onClick={() => go('delivery')} />
+        <ModeCard Icon={Store} title="รับเองที่ร้าน" desc={`${branch?.name ?? ''} · พร้อมใน ~10 นาที`} tone="bg-sage-soft text-sage" onClick={() => go('pickup')} />
+        <ModeCard Icon={Bike} title="ส่งถึงบ้าน" desc={branch?.delivery ? (branch.freeDeliveryMin ? `ค่าส่ง ฿${branch.deliveryFee} · ครบ ฿${branch.freeDeliveryMin} ส่งฟรี` : `ค่าส่ง ฿${branch.deliveryFee}`) : "สาขานี้ไม่มีบริการจัดส่ง"} tone="bg-clay-soft text-clay" onClick={() => go('delivery')} />
       </section>
 
       {/* โปรโมชัน: เลื่อนแนวนอน */}

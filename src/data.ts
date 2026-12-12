@@ -24,7 +24,23 @@ export type Banner = { code: string; text: string; percent: number }
 
 export const sweetnessLevels = ['ไม่หวาน', 'หวานน้อย', 'หวานปกติ', 'หวานมาก'] as const
 export const iceOptions = ['น้ำแข็งปกติ', 'น้ำแข็งน้อย', 'แยกน้ำแข็ง', 'ไม่ใส่น้ำแข็ง'] as const
-export const stores = ['สาขาสยาม', 'สาขาอโศก', 'สาขาอารีย์', 'สาขาบางนา']
+export type Branch = {
+  id: string; name: string; address: string; hours: string; isOpen: boolean
+  pickup: boolean; delivery: boolean; deliveryFee: number; freeDeliveryMin: number; sortOrder: number
+}
+export type PaymentMethod = 'cash' | 'transfer'
+export const paymentLabel: Record<PaymentMethod, string> = { cash: 'เงินสด', transfer: 'โอน / พร้อมเพย์' }
+
+export const localBranches: Branch[] = [
+  { id: 'siam', name: 'สาขาสยาม', address: 'ชั้น 1 อาคารตัวอย่าง ถ.พระราม 1', hours: '07:00-20:00', isOpen: true, pickup: true, delivery: true, deliveryFee: 30, freeDeliveryMin: 150, sortOrder: 1 },
+  { id: 'asok', name: 'สาขาอโศก', address: 'ใกล้ BTS อโศก ทางออก 3', hours: '07:00-18:00', isOpen: true, pickup: true, delivery: true, deliveryFee: 35, freeDeliveryMin: 200, sortOrder: 2 },
+  { id: 'ari', name: 'สาขาอารีย์', address: 'ซ.อารีย์ 1', hours: '08:00-17:00', isOpen: true, pickup: true, delivery: false, deliveryFee: 0, freeDeliveryMin: 0, sortOrder: 3 },
+  { id: 'bangna', name: 'สาขาบางนา', address: 'ถ.บางนา-ตราด กม.3', hours: '08:00-19:00', isOpen: false, pickup: true, delivery: true, deliveryFee: 40, freeDeliveryMin: 250, sortOrder: 4 },
+]
+
+// ค่าส่งตามสาขา (ส่งฟรีเมื่อยอดหลังส่วนลดถึงขั้นต่ำ)
+export const deliveryFeeFor = (b: Branch | undefined, mode: 'pickup' | 'delivery', amount: number) =>
+  !b || mode !== 'delivery' ? 0 : b.freeDeliveryMin > 0 && amount >= b.freeDeliveryMin ? 0 : b.deliveryFee
 export const checkInRewards = [1, 1, 2, 1, 1, 2, 10] // คะแนนเช็คอิน 7 วัน
 
 // ---------- เมนูสำรอง (เหมือน supabase/seed.sql) ----------

@@ -23,7 +23,7 @@ export default function Showcase() {
         <figure className="w-full min-w-0 flex-1">
           <div className="overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-white/10">
             <div className="flex gap-1.5 px-4 py-3"><span className="h-3 w-3 rounded-full bg-[#ff5f57]" /><span className="h-3 w-3 rounded-full bg-[#febc2e]" /><span className="h-3 w-3 rounded-full bg-[#28c840]" /></div>
-            <iframe title="หน้าผู้จัดการ" src="./#/admin?demo=1" className="h-[760px] w-full bg-cream" />
+            <iframe title="หน้าผู้จัดการ" src="./#/admin?demo=owner" className="h-[760px] w-full bg-cream" />
           </div>
           <figcaption className="mt-3 text-center text-sm text-cream/60">หน้าผู้จัดการร้าน (เข้าด้วยบัญชีเดโม)</figcaption>
         </figure>

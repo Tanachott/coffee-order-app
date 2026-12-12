@@ -1,26 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from './lib/supabase'
-import { toCategory, toProduct, toTopping } from './lib/db'
-import { localBanners, localCategories, localProducts, localToppings, type Banner, type Category, type Product, type Topping } from './data'
+import { toBranch, toCategory, toProduct, toTopping } from './lib/db'
+import { localBanners, localBranches, localCategories, localProducts, localToppings, type Banner, type Branch, type Category, type Product, type Topping } from './data'
 
-type MenuState = { categories: Category[]; products: Product[]; toppings: Topping[]; banners: Banner[] }
+type MenuState = { categories: Category[]; products: Product[]; toppings: Topping[]; banners: Banner[]; branches: Branch[] }
 
-const local: MenuState = { categories: localCategories, products: localProducts, toppings: localToppings, banners: localBanners }
+const local: MenuState = { categories: localCategories, products: localProducts, toppings: localToppings, banners: localBanners, branches: localBranches }
 
 function useMenuValue() {
-  const [menu, setMenu] = useState<MenuState>(supabase ? { categories: [], products: [], toppings: [], banners: [] } : local)
+  const [menu, setMenu] = useState<MenuState>(supabase ? { categories: [], products: [], toppings: [], banners: [], branches: [] } : local)
   const [loading, setLoading] = useState(!!supabase)
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     if (!supabase) return
-    const [c, p, t, b] = await Promise.all([
+    const [c, p, t, b, br] = await Promise.all([
       supabase.from('categories').select('*').order('sort_order'),
       supabase.from('products').select('*').order('sort_order'),
       supabase.from('toppings').select('*').order('sort_order'),
       supabase.from('promotions').select('code,description,percent,show_banner,active').eq('show_banner', true).eq('active', true),
+      supabase.from('branches').select('*').order('sort_order'),
     ])
-    const err = c.error || p.error || t.error || b.error
+    const err = c.error || p.error || t.error || b.error || br.error
     if (err) {
       setError(err.message)
     } else {
@@ -29,6 +30,7 @@ function useMenuValue() {
         categories: c.data!.map(toCategory),
         products: p.data!.map(toProduct),
         toppings: t.data!.map(toTopping),
+        branches: br.data!.map(toBranch),
         banners: b.data!.map((r) => ({ code: r.code, text: r.description || `ใช้โค้ด ${r.code} ลด ${r.percent}%`, percent: r.percent })),
       })
     }

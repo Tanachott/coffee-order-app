@@ -10,7 +10,8 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`h-10 w-full rounded-xl border border-sand bg-white px-3 outline-none focus:border-clay ${props.className ?? ''}`} />
+  const width = /(^|\s)w-/.test(props.className ?? '') ? '' : 'w-full'
+  return <input {...props} className={`h-10 ${width} rounded-xl border border-sand bg-white px-3 outline-none focus:border-clay ${props.className ?? ''}`} />
 }
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {

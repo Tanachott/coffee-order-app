@@ -9,6 +9,11 @@ create table if not exists public.admins (
 );
 -- is_demo = บัญชีเดโมสำหรับโชว์ผลงาน (แก้ได้ แต่ลบข้อมูลหลักไม่ได้)
 alter table public.admins add column if not exists is_demo boolean not null default false;
+-- role: owner = เจ้าของร้าน (ทุกอย่าง + รายงานยอดขาย), staff = พนักงาน (ออเดอร์ + ตั้งของหมด)
+alter table public.admins add column if not exists role text not null default 'owner';
+do $$ begin
+  alter table public.admins add constraint admins_role_check check (role in ('owner', 'staff'));
+exception when duplicate_object then null; end $$;
 
 create or replace function public.is_admin()
 returns boolean
@@ -20,11 +25,22 @@ returns boolean
 language sql stable security definer set search_path = public
 as $$ select exists (select 1 from public.admins where user_id = auth.uid() and is_demo) $$;
 
--- ผู้จัดการตัวจริง (ไม่ใช่เดโม) เท่านั้นที่ลบข้อมูลได้
+create or replace function public.is_owner()
+returns boolean
+language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.admins where user_id = auth.uid() and role = 'owner') $$;
+
+-- เจ้าของร้านตัวจริง (ไม่ใช่เดโม) เท่านั้นที่ลบข้อมูลได้
 create or replace function public.is_full_admin()
 returns boolean
 language sql stable security definer set search_path = public
-as $$ select exists (select 1 from public.admins where user_id = auth.uid() and not is_demo) $$;
+as $$ select exists (select 1 from public.admins where user_id = auth.uid() and role = 'owner' and not is_demo) $$;
+
+-- บทบาทของผู้ใช้ที่ล็อกอินอยู่: 'owner' / 'staff' / null
+create or replace function public.my_role()
+returns text
+language sql stable security definer set search_path = public
+as $$ select role from public.admins where user_id = auth.uid() $$;
 
 -- ---------- เมนู ----------
 create table if not exists public.categories (
@@ -60,6 +76,20 @@ create table if not exists public.products (
   active boolean not null default true,  -- false = ซ่อนจากหน้าลูกค้า
   sort_order int not null default 0,
   updated_at timestamptz not null default now()
+);
+
+-- ---------- สาขา ----------
+create table if not exists public.branches (
+  id text primary key default ('b' || substr(md5(random()::text), 1, 6)),
+  name text not null,
+  address text not null default '',
+  hours text not null default '07:00-18:00',
+  is_open boolean not null default true,      -- ปิดรับออเดอร์ชั่วคราวได้
+  pickup boolean not null default true,       -- รับเองที่ร้านได้
+  delivery boolean not null default true,     -- จัดส่งได้
+  delivery_fee numeric(10,2) not null default 0 check (delivery_fee >= 0),
+  free_delivery_min numeric(10,2) not null default 0,  -- สั่งครบเท่านี้ส่งฟรี (0 = ไม่มี)
+  sort_order int not null default 0
 );
 
 -- ---------- โปรโมชัน / โค้ดส่วนลด ----------
@@ -101,6 +131,12 @@ create table if not exists public.orders (
   status public.order_status not null default 'received'
 );
 create index if not exists orders_created_idx on public.orders (created_at desc);
+alter table public.orders add column if not exists branch_id text;
+alter table public.orders add column if not exists payment_method text not null default 'cash';
+alter table public.orders add column if not exists delivery_fee numeric(10,2) not null default 0;
+do $$ begin
+  alter table public.orders add constraint orders_payment_check check (payment_method in ('cash', 'transfer'));
+exception when duplicate_object then null; end $$;
 
 -- ---------- Row Level Security ----------
 alter table public.admins enable row level security;
@@ -109,6 +145,7 @@ alter table public.toppings enable row level security;
 alter table public.products enable row level security;
 alter table public.promotions enable row level security;
 alter table public.orders enable row level security;
+alter table public.branches enable row level security;
 
 drop policy if exists "admins read self" on public.admins;
 create policy "admins read self" on public.admins for select using (user_id = auth.uid());
@@ -118,9 +155,9 @@ drop policy if exists "public read categories" on public.categories;
 create policy "public read categories" on public.categories for select using (true);
 drop policy if exists "admin write categories" on public.categories;
 drop policy if exists "admin insert categories" on public.categories;
-create policy "admin insert categories" on public.categories for insert with check (public.is_admin());
+create policy "admin insert categories" on public.categories for insert with check (public.is_owner());
 drop policy if exists "admin update categories" on public.categories;
-create policy "admin update categories" on public.categories for update using (public.is_admin()) with check (public.is_admin());
+create policy "admin update categories" on public.categories for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete categories" on public.categories;
 create policy "admin delete categories" on public.categories for delete using (public.is_full_admin());
 
@@ -128,9 +165,9 @@ drop policy if exists "public read toppings" on public.toppings;
 create policy "public read toppings" on public.toppings for select using (active or public.is_admin());
 drop policy if exists "admin write toppings" on public.toppings;
 drop policy if exists "admin insert toppings" on public.toppings;
-create policy "admin insert toppings" on public.toppings for insert with check (public.is_admin());
+create policy "admin insert toppings" on public.toppings for insert with check (public.is_owner());
 drop policy if exists "admin update toppings" on public.toppings;
-create policy "admin update toppings" on public.toppings for update using (public.is_admin()) with check (public.is_admin());
+create policy "admin update toppings" on public.toppings for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete toppings" on public.toppings;
 create policy "admin delete toppings" on public.toppings for delete using (public.is_full_admin());
 
@@ -138,32 +175,143 @@ drop policy if exists "public read products" on public.products;
 create policy "public read products" on public.products for select using (active or public.is_admin());
 drop policy if exists "admin write products" on public.products;
 drop policy if exists "admin insert products" on public.products;
-create policy "admin insert products" on public.products for insert with check (public.is_admin());
+create policy "admin insert products" on public.products for insert with check (public.is_owner());
 drop policy if exists "admin update products" on public.products;
-create policy "admin update products" on public.products for update using (public.is_admin()) with check (public.is_admin());
+create policy "admin update products" on public.products for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete products" on public.products;
 create policy "admin delete products" on public.products for delete using (public.is_full_admin());
+
+drop policy if exists "public read branches" on public.branches;
+create policy "public read branches" on public.branches for select using (true);
+drop policy if exists "admin insert branches" on public.branches;
+create policy "admin insert branches" on public.branches for insert with check (public.is_owner());
+drop policy if exists "admin update branches" on public.branches;
+create policy "admin update branches" on public.branches for update using (public.is_owner()) with check (public.is_owner());
+drop policy if exists "admin delete branches" on public.branches;
+create policy "admin delete branches" on public.branches for delete using (public.is_full_admin());
 
 -- ลูกค้าเห็นเฉพาะโปรที่เป็นแบนเนอร์ (โค้ดอื่นตรวจผ่านฟังก์ชัน check_promo)
 drop policy if exists "public read banners" on public.promotions;
 create policy "public read banners" on public.promotions for select
-  using ((active and show_banner and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now())) or public.is_admin());
+  using ((active and show_banner and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now())) or public.is_owner());
 drop policy if exists "admin write promotions" on public.promotions;
 drop policy if exists "admin insert promotions" on public.promotions;
-create policy "admin insert promotions" on public.promotions for insert with check (public.is_admin());
+create policy "admin insert promotions" on public.promotions for insert with check (public.is_owner());
 drop policy if exists "admin update promotions" on public.promotions;
-create policy "admin update promotions" on public.promotions for update using (public.is_admin()) with check (public.is_admin());
+create policy "admin update promotions" on public.promotions for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete promotions" on public.promotions;
 create policy "admin delete promotions" on public.promotions for delete using (public.is_full_admin());
 
 -- ออเดอร์: ลูกค้าสร้างผ่าน place_order เท่านั้น, ผู้จัดการอ่าน/แก้ได้ทั้งหมด
 drop policy if exists "admin all orders" on public.orders;
 drop policy if exists "admin read orders" on public.orders;
-create policy "admin read orders" on public.orders for select using (public.is_admin());
+-- พนักงานเห็นออเดอร์ 2 วันล่าสุด (พอสำหรับทำงาน) / เจ้าของเห็นทั้งหมด
+create policy "admin read orders" on public.orders for select
+  using (public.is_owner() or (public.is_admin() and created_at > now() - interval '2 days'));
 drop policy if exists "admin update orders" on public.orders;
-create policy "admin update orders" on public.orders for update using (public.is_admin()) with check (public.is_admin());
+create policy "admin update orders" on public.orders for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete orders" on public.orders;
 create policy "admin delete orders" on public.orders for delete using (public.is_full_admin());
+
+-- ---------- ฟังก์ชันสำหรับพนักงาน (แก้ได้เฉพาะช่องที่จำเป็น) ----------
+create or replace function public.set_order_status(p_id uuid, p_status public.order_status)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
+  update public.orders set status = p_status where id = p_id;
+end $$;
+
+create or replace function public.set_product_sold_out(p_id text, p_sold_out boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
+  update public.products set sold_out = p_sold_out where id = p_id;
+end $$;
+
+create or replace function public.set_topping_active(p_id text, p_active boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
+  update public.toppings set active = p_active where id = p_id;
+end $$;
+
+create or replace function public.set_branch_open(p_id text, p_open boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
+  update public.branches set is_open = p_open where id = p_id;
+end $$;
+
+-- ---------- ทีมงาน (เจ้าของร้านตัวจริงเท่านั้น) ----------
+-- พนักงานสมัครบัญชีเองที่หน้า #/admin แล้วเจ้าของร้านเพิ่มอีเมลเข้าทีม
+create or replace function public.list_team()
+returns table (user_id uuid, email text, role text, is_demo boolean, last_sign_in_at timestamptz)
+language sql stable security definer set search_path = public, auth as $$
+  select a.user_id, u.email::text, a.role, a.is_demo, u.last_sign_in_at
+  from public.admins a join auth.users u on u.id = a.user_id
+  where public.is_owner()
+  order by a.role, u.email
+$$;
+
+create or replace function public.add_team_member(p_email text, p_role text)
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not public.is_full_admin() then raise exception 'เฉพาะเจ้าของร้าน (บัญชีเดโมเพิ่มทีมงานไม่ได้)'; end if;
+  if p_role not in ('owner', 'staff') then raise exception 'บทบาทไม่ถูกต้อง'; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then raise exception 'ไม่พบบัญชีนี้ ให้พนักงานกด "สมัครบัญชีพนักงาน" ที่หน้าเข้าสู่ระบบก่อน'; end if;
+  insert into public.admins (user_id, role) values (uid, p_role)
+  on conflict (user_id) do update set role = excluded.role;
+end $$;
+
+create or replace function public.remove_team_member(p_user_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_full_admin() then raise exception 'เฉพาะเจ้าของร้าน (บัญชีเดโมลบทีมงานไม่ได้)'; end if;
+  if p_user_id = auth.uid() then raise exception 'ลบบัญชีตัวเองไม่ได้'; end if;
+  delete from public.admins where user_id = p_user_id;
+end $$;
+
+-- ---------- รายงานยอดขาย (เจ้าของร้านเท่านั้น) ----------
+-- ช่วงวันที่ตามเวลาไทย, ไม่นับออเดอร์ที่ยกเลิก
+create or replace function public.sales_report(p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare result jsonb;
+begin
+  if not public.is_owner() then raise exception 'เฉพาะเจ้าของร้าน'; end if;
+  with o as (
+    select *, (created_at at time zone 'Asia/Bangkok')::date as d
+    from public.orders
+    where (created_at at time zone 'Asia/Bangkok')::date between p_from and p_to
+  ), ok as (select * from o where status <> 'cancelled'),
+  items as (
+    select i->>'name' as name, (i->>'qty')::int as qty, (i->>'qty')::int * (i->>'unit_price')::numeric as revenue
+    from ok, jsonb_array_elements(ok.items) i
+  )
+  select jsonb_build_object(
+    'summary', (select jsonb_build_object(
+        'orders', count(*), 'gross', coalesce(sum(subtotal), 0), 'discount', coalesce(sum(discount), 0),
+        'net', coalesce(sum(total), 0), 'avg', coalesce(round(avg(total), 2), 0),
+        'cups', (select coalesce(sum(qty), 0) from items),
+        'cancelled', (select count(*) from o where status = 'cancelled'),
+        'pickup', count(*) filter (where mode = 'pickup'), 'delivery', count(*) filter (where mode = 'delivery'),
+        'delivery_fee', coalesce(sum(delivery_fee), 0),
+        'cash', coalesce(sum(total) filter (where payment_method = 'cash'), 0),
+        'transfer', coalesce(sum(total) filter (where payment_method = 'transfer'), 0))
+      from ok),
+    'hours', (select coalesce(jsonb_agg(jsonb_build_object('hour', h, 'orders', coalesce(x.n, 0), 'net', coalesce(x.net, 0)) order by h), '[]')
+              from generate_series(6, 22) h
+              left join (select extract(hour from created_at at time zone 'Asia/Bangkok')::int hr, count(*) n, sum(total) net from ok group by 1) x on x.hr = h),
+    'daily', (select coalesce(jsonb_agg(jsonb_build_object('date', g.d::date, 'orders', coalesce(x.orders, 0), 'gross', coalesce(x.gross, 0),
+                                                           'discount', coalesce(x.discount, 0), 'net', coalesce(x.net, 0)) order by g.d), '[]')
+              from generate_series(p_from, p_to, interval '1 day') as g(d)
+              left join (select d, count(*) orders, sum(subtotal) gross, sum(discount) discount, sum(total) net from ok group by d) x on x.d = g.d::date),
+    'top', (select coalesce(jsonb_agg(t order by t.qty desc, t.revenue desc), '[]')
+            from (select name, sum(qty) qty, sum(revenue) revenue from items group by name order by sum(qty) desc, sum(revenue) desc limit 10) t)
+  ) into result;
+  return result;
+end $$;
 
 -- ---------- ฟังก์ชันสำหรับลูกค้า ----------
 create or replace function public.find_promo(p_code text, p_subtotal numeric)
@@ -185,9 +333,10 @@ as $$ select (public.find_promo(p_code, p_subtotal)).percent $$;
 
 -- สร้างออเดอร์: คำนวณราคาใหม่จากฐานข้อมูลทั้งหมด (กันการแก้ราคาจากฝั่งลูกค้า)
 -- p_items: [{product_id, qty, sweetness, ice, topping_ids:[...], note}]
+drop function if exists public.place_order(text, text, text, text, text, jsonb, text);
 create or replace function public.place_order(
-  p_customer_name text, p_phone text, p_mode text, p_store text, p_address text,
-  p_items jsonb, p_promo_code text
+  p_customer_name text, p_phone text, p_mode text, p_branch_id text, p_address text,
+  p_items jsonb, p_promo_code text, p_payment_method text default 'cash'
 ) returns table (id uuid, order_no int, total numeric)
 language plpgsql security definer set search_path = public
 as $$
@@ -205,10 +354,18 @@ declare
   disc numeric := 0;
   new_id uuid;
   new_no int;
+  br public.branches;
+  fee numeric := 0;
 begin
   if coalesce(trim(p_customer_name), '') = '' then raise exception 'กรุณาใส่ชื่อ'; end if;
   if p_mode not in ('pickup', 'delivery') then raise exception 'รูปแบบการรับไม่ถูกต้อง'; end if;
   if p_mode = 'delivery' and coalesce(trim(p_address), '') = '' then raise exception 'กรุณาใส่ที่อยู่จัดส่ง'; end if;
+  if coalesce(p_payment_method, 'cash') not in ('cash', 'transfer') then raise exception 'วิธีชำระเงินไม่ถูกต้อง'; end if;
+  select * into br from public.branches b where b.id = p_branch_id;
+  if not found then raise exception 'กรุณาเลือกสาขา'; end if;
+  if not br.is_open then raise exception '% ปิดรับออเดอร์อยู่', br.name; end if;
+  if p_mode = 'pickup' and not br.pickup then raise exception '% ไม่มีบริการรับเองที่ร้าน', br.name; end if;
+  if p_mode = 'delivery' and not br.delivery then raise exception '% ไม่มีบริการจัดส่ง', br.name; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'ตะกร้าว่าง'; end if;
   if jsonb_array_length(p_items) > 50 then raise exception 'รายการมากเกินไป'; end if;
   -- ร้านเดโม: กันสแปมออเดอร์ (ไม่เกิน 30 ออเดอร์ใน 10 นาที)
@@ -245,20 +402,27 @@ begin
     if promo.id is null then raise exception 'โค้ดส่วนลดใช้ไม่ได้'; end if;
     disc := round(sub * promo.percent / 100.0);
   end if;
+  if p_mode = 'delivery' and not (br.free_delivery_min > 0 and sub - disc >= br.free_delivery_min) then
+    fee := br.delivery_fee;
+  end if;
 
-  insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total)
-  values (left(trim(p_customer_name), 60), left(p_phone, 20), p_mode, left(p_store, 60), left(p_address, 300),
-          lines, sub, promo.code, disc, sub - disc)
+  insert into public.orders (customer_name, phone, mode, branch_id, store, address, items, subtotal, promo_code, discount,
+                             delivery_fee, total, payment_method)
+  values (left(trim(p_customer_name), 60), left(p_phone, 20), p_mode, br.id, br.name, left(p_address, 300),
+          lines, sub, promo.code, disc, fee, sub - disc + fee, coalesce(p_payment_method, 'cash'))
   returning orders.id, orders.order_no into new_id, new_no;
 
-  return query select new_id, new_no, sub - disc;
+  return query select new_id, new_no, sub - disc + fee;
 end $$;
 
 -- ลูกค้าดูสถานะออเดอร์ของตัวเองด้วยรหัสออเดอร์ (uuid เดาไม่ได้)
+drop function if exists public.get_order(uuid);
 create or replace function public.get_order(p_id uuid)
-returns table (id uuid, order_no int, created_at timestamptz, status public.order_status, mode text, store text, items jsonb, subtotal numeric, discount numeric, total numeric)
+returns table (id uuid, order_no int, created_at timestamptz, status public.order_status, mode text, store text, items jsonb,
+               subtotal numeric, discount numeric, delivery_fee numeric, total numeric, payment_method text)
 language sql stable security definer set search_path = public
-as $$ select o.id, o.order_no, o.created_at, o.status, o.mode, o.store, o.items, o.subtotal, o.discount, o.total from public.orders o where o.id = p_id $$;
+as $$ select o.id, o.order_no, o.created_at, o.status, o.mode, o.store, o.items, o.subtotal, o.discount, o.delivery_fee, o.total, o.payment_method
+      from public.orders o where o.id = p_id $$;
 
 -- อัปเดตเวลาแก้ไขอัตโนมัติ
 create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
@@ -269,11 +433,20 @@ drop trigger if exists products_touch on public.products;
 create trigger products_touch before update on public.products for each row execute function public.touch_updated_at();
 
 -- สิทธิ์เรียกฟังก์ชัน
-revoke all on function public.place_order(text, text, text, text, text, jsonb, text) from public;
-grant execute on function public.place_order(text, text, text, text, text, jsonb, text) to anon, authenticated;
+revoke all on function public.place_order(text, text, text, text, text, jsonb, text, text) from public;
+grant execute on function public.place_order(text, text, text, text, text, jsonb, text, text) to anon, authenticated;
+grant execute on function public.set_branch_open(text, boolean) to authenticated;
+grant execute on function public.list_team() to authenticated;
+grant execute on function public.add_team_member(text, text) to authenticated;
+grant execute on function public.remove_team_member(uuid) to authenticated;
 grant execute on function public.check_promo(text, numeric) to anon, authenticated;
 grant execute on function public.get_order(uuid) to anon, authenticated;
 grant execute on function public.is_demo_admin() to authenticated;
+grant execute on function public.my_role() to authenticated;
+grant execute on function public.set_order_status(uuid, public.order_status) to authenticated;
+grant execute on function public.set_product_sold_out(text, boolean) to authenticated;
+grant execute on function public.set_topping_active(text, boolean) to authenticated;
+grant execute on function public.sales_report(date, date) to authenticated;
 revoke all on function public.find_promo(text, numeric) from public, anon, authenticated;
 
 -- ออเดอร์ใหม่เด้งขึ้นจอผู้จัดการแบบสด (Realtime)

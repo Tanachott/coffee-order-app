@@ -8,10 +8,11 @@
 -- รหัสผ่านเดโม (ต้องตรงกับ src/config.ts)
 create or replace function public.demo_password() returns text language sql immutable as $$ select 'mellowdemo' $$;
 
--- 1) ผูกบัญชีเดโม: แก้อีเมลให้ตรงกับที่สร้างใน Authentication → Users
-insert into public.admins (user_id, is_demo)
-select id, true from auth.users where email = 'demo@mellowroast.app'
-on conflict (user_id) do update set is_demo = true;
+-- 1) ผูกบัญชีเดโม 2 บัญชี (สร้างใน Authentication → Users ก่อน)
+insert into public.admins (user_id, is_demo, role)
+select id, true, case when email like 'demo-staff%' then 'staff' else 'owner' end
+from auth.users where email in ('demo-owner@mellowroast.app', 'demo-staff@mellowroast.app')
+on conflict (user_id) do update set is_demo = true, role = excluded.role;
 
 -- 2) จำกัดจำนวนข้อมูลที่บัญชีเดโมเพิ่มได้
 create or replace function public.demo_insert_limit() returns trigger
@@ -57,6 +58,7 @@ begin
   delete from public.categories where true;
   delete from public.toppings where true;
   delete from public.promotions where true;
+  delete from public.branches where true;
 
 insert into public.toppings (id, name, price, sort_order) values
   ('shot', 'เพิ่มช็อตกาแฟ', 15, 1), ('oat', 'เปลี่ยนเป็นนมโอ๊ต', 15, 2), ('vanilla', 'ไซรัปวานิลลา', 10, 3),
@@ -95,17 +97,40 @@ insert into public.promotions (code, description, percent, active, show_banner) 
   ('MELLOW20', 'ใช้โค้ด MELLOW20 ลด 20% ทั้งตะกร้า', 20, true, true)
 on conflict (code) do nothing;
 
+insert into public.branches (id, name, address, hours, is_open, pickup, delivery, delivery_fee, free_delivery_min, sort_order) values
+  ('siam', 'สาขาสยาม', 'ชั้น 1 อาคารตัวอย่าง ถ.พระราม 1', '07:00-20:00', true, true, true, 30, 150, 1),
+  ('asok', 'สาขาอโศก', 'ใกล้ BTS อโศก ทางออก 3', '07:00-18:00', true, true, true, 35, 200, 2),
+  ('ari', 'สาขาอารีย์', 'ซ.อารีย์ 1', '08:00-17:00', true, true, false, 0, 0, 3),
+  ('bangna', 'สาขาบางนา', 'ถ.บางนา-ตราด กม.3', '08:00-19:00', false, true, true, 40, 250, 4)
+on conflict (id) do nothing;
+
+  -- ประวัติยอดขาย 14 วันย้อนหลัง (ให้หน้ารายงานมีข้อมูล)
+  insert into public.orders (customer_name, mode, store, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method)
+  select 'ลูกค้า', case when random() < 0.7 then 'pickup' else 'delivery' end, 'สาขาสยาม',
+         jsonb_build_array(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', q, 'unit_price', p.price,
+                                              'sweetness', null, 'ice', null, 'toppings', '[]'::jsonb, 'note', '')),
+         p.price * q, case when disc then 'MELLOW20' end, case when disc then round(p.price * q * 0.2) else 0 end,
+         p.price * q - case when disc then round(p.price * q * 0.2) else 0 end,
+         case when random() < 0.05 then 'cancelled'::public.order_status else 'completed' end,
+         date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'
+           - (day || ' days')::interval + (((array[7,8,8,8,9,9,10,11,12,12,12,13,14,15,15,16,17,18])[1 + floor(random() * 18)::int]) || ' hours')::interval + (floor(random() * 60) || ' minutes')::interval,
+         'siam', case when random() < 0.55 then 'transfer' else 'cash' end
+  from generate_series(1, 14) day,
+       lateral generate_series(1, 12 + (random() * 14)::int + case when extract(isodow from now() - (day || ' days')::interval) >= 6 then 10 else 0 end) n,
+       lateral (select * from public.products where active order by random() + n * 0 + day * 0 limit 1) p,
+       lateral (select 1 + (random() + n * 0 < 0.25)::int as q, random() + day * 0 < 0.2 as disc) r;
+
   -- ออเดอร์ตัวอย่างให้จอผู้จัดการไม่ว่าง
-  insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total, status, created_at) values
+  insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method, delivery_fee) values
     ('คุณมิว', '0811111111', 'pickup', 'สาขาสยาม', null,
      '[{"product_id":"p1","name":"Mellow Dirty","qty":1,"unit_price":99,"sweetness":"หวานน้อย","ice":"แยกน้ำแข็ง","toppings":[{"id":"cheese","name":"ชีสโฟม","price":20}],"note":""},{"product_id":"p13","name":"Butter Croissant","qty":1,"unit_price":55,"sweetness":null,"ice":null,"toppings":[{"id":"warm","name":"อุ่นร้อน","price":0}],"note":""}]',
-     154, null, 0, 154, 'preparing', now() - interval '6 minutes'),
-    ('คุณบอส', '0822222222', 'delivery', null, '99/1 ซ.อารีย์ 2 พญาไท กทม.',
+     154, null, 0, 154, 'preparing', now() - interval '6 minutes', 'siam', 'cash', 0),
+    ('คุณบอส', '0822222222', 'delivery', 'สาขาสยาม', '99/1 ซ.อารีย์ 2 พญาไท กทม.',
      '[{"product_id":"p10","name":"Matcha Latte","qty":2,"unit_price":89,"sweetness":"หวานปกติ","ice":"น้ำแข็งน้อย","toppings":[{"id":"pearl","name":"ไข่มุกบราวน์ชูการ์","price":10}],"note":"ฝากไว้ที่ป้อม รปภ."}]',
-     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes'),
+     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes', 'siam', 'transfer', 0),
     ('คุณแพร', null, 'pickup', 'สาขาอโศก', null,
      '[{"product_id":"p4","name":"Americano","qty":1,"unit_price":55,"sweetness":"ไม่หวาน","ice":"น้ำแข็งปกติ","toppings":[],"note":""}]',
-     55, null, 0, 55, 'ready', now() - interval '12 minutes');
+     55, null, 0, 55, 'ready', now() - interval '12 minutes', 'asok', 'cash', 0);
 
   -- คืนรหัสผ่านบัญชีเดโม (เผื่อถูกเปลี่ยน)
   update auth.users set encrypted_password = crypt(public.demo_password(), gen_salt('bf'))

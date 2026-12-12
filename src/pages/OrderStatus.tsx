@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { statusLabel, type Order, type OrderStatus } from '../lib/db'
+import { normOrder, statusLabel, type Order, type OrderStatus } from '../lib/db'
+import { paymentLabel } from '../data'
 import { useStore } from '../store'
 import TopBar from '../components/TopBar'
 import OrderItems from '../components/OrderItems'
@@ -28,7 +29,7 @@ export default function OrderStatusPage() {
       const { data } = await supabase!.rpc('get_order', { p_id: id })
       if (!alive) return
       const row = (data as Order[] | null)?.[0]
-      if (row) setOrder({ ...row, subtotal: Number(row.subtotal), discount: Number(row.discount), total: Number(row.total) })
+      if (row) setOrder(normOrder(row))
       else setMissing(true)
     }
     load()
@@ -72,6 +73,8 @@ export default function OrderStatusPage() {
             <OrderItems items={order.items} />
             <dl className="mt-4 space-y-1 border-t border-dashed border-sand pt-3 text-sm">
               {order.discount > 0 && <div className="flex justify-between text-sage"><dt>ส่วนลด</dt><dd>-฿{order.discount}</dd></div>}
+              {!!order.delivery_fee && <div className="flex justify-between"><dt>ค่าส่ง</dt><dd>฿{order.delivery_fee}</dd></div>}
+              {order.payment_method && <div className="flex justify-between text-espresso-soft"><dt>ชำระด้วย</dt><dd>{paymentLabel[order.payment_method]}</dd></div>}
               <div className="flex justify-between text-lg font-semibold"><dt>ยอดชำระ</dt><dd>฿{order.total}</dd></div>
             </dl>
           </section>

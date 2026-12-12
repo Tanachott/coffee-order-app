@@ -2,15 +2,14 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapPin, Plus, Search, ShoppingBag, Tag, X } from 'lucide-react'
 import { useStore } from '../store'
-import { stores } from '../data'
 import { useMenu } from '../menu'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
 import type { Product } from '../data'
 
 export default function Menu() {
-  const { state, setMode, setStore, cartCount, notify } = useStore()
-  const { categories, visibleProducts: products, banners, loading, error } = useMenu()
+  const { state, setMode, setBranch, branch, cartCount, notify } = useStore()
+  const { categories, visibleProducts: products, banners, branches, loading, error } = useMenu()
   const nav = useNavigate()
   const [cat, setCat] = useState<string>('all')
   const [query, setQuery] = useState('')
@@ -37,22 +36,24 @@ export default function Menu() {
         <div className="mt-4 flex items-center gap-2">
           <div className="flex rounded-2xl bg-cream-deep p-1 text-sm">
             {(['pickup', 'delivery'] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`rounded-xl px-3 py-1.5 ${state.mode === m ? 'bg-white font-medium shadow-sm' : 'text-espresso-soft'}`}>
+              <button key={m} disabled={!!branch && !branch[m]} onClick={() => setMode(m)} className={`rounded-xl px-3 py-1.5 disabled:opacity-40 ${state.mode === m ? 'bg-white font-medium shadow-sm' : 'text-espresso-soft'}`}>
                 {m === 'pickup' ? 'รับเอง' : 'จัดส่ง'}
               </button>
             ))}
           </div>
           <button onClick={() => setPickStore((s) => !s)} className="flex min-w-0 items-center gap-1 text-sm text-espresso-soft">
             <MapPin size={16} className="shrink-0 text-clay" />
-            <span className="truncate">{state.mode === 'pickup' ? state.store : 'ที่อยู่ของฉัน'}</span>
+            <span className="truncate">{branch?.name ?? 'เลือกสาขา'}{branch && !branch.isOpen && ' (ปิดอยู่)'}</span>
           </button>
         </div>
         {pickStore && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {stores.map((s) => (
-              <button key={s} onClick={() => { setStore(s); setMode('pickup'); setPickStore(false) }}
-                className={`rounded-xl px-3 py-1 text-sm ${s === state.store ? 'bg-espresso text-cream' : 'bg-white'}`}>
-                {s}
+            {branches.map((b) => (
+              <button key={b.id} disabled={!b.isOpen}
+                onClick={() => { setBranch(b.id); if (!b[state.mode]) setMode(b.pickup ? 'pickup' : 'delivery'); setPickStore(false) }}
+                className={`rounded-xl px-3 py-1.5 text-left text-sm disabled:opacity-50 ${b.id === branch?.id ? 'bg-espresso text-cream' : 'bg-white'}`}>
+                <span className="block">{b.name} {!b.isOpen && '· ปิด'}</span>
+                <span className="block text-[11px] opacity-70">{b.hours}{!b.delivery && ' · ไม่มีจัดส่ง'}</span>
               </button>
             ))}
           </div>
