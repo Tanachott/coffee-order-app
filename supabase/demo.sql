@@ -8,7 +8,27 @@
 -- รหัสผ่านเดโม (ต้องตรงกับ src/config.ts)
 create or replace function public.demo_password() returns text language sql immutable as $$ select 'mellowdemo' $$;
 
--- 1) ผูกบัญชีเดโม 2 บัญชี (สร้างใน Authentication → Users ก่อน)
+-- 0) สร้างบัญชีเดโม 2 บัญชีให้อัตโนมัติ (ถ้ายังไม่มี) ไม่ต้องสร้างเองในหน้า Authentication
+do $$
+declare e text; uid uuid;
+begin
+  foreach e in array array['demo-owner@mellowroast.app', 'demo-staff@mellowroast.app'] loop
+    if not exists (select 1 from auth.users where email = e) then
+      uid := gen_random_uuid();
+      insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                              raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                              confirmation_token, recovery_token, email_change, email_change_token_new)
+      values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', e,
+              extensions.crypt(public.demo_password(), extensions.gen_salt('bf')), now(),
+              '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+      insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+      values (gen_random_uuid(), uid, uid::text, 'email',
+              jsonb_build_object('sub', uid::text, 'email', e, 'email_verified', true), now(), now(), now());
+    end if;
+  end loop;
+end $$;
+
+-- 1) ผูกบัญชีเดโม 2 บัญชี
 insert into public.admins (user_id, is_demo, role)
 select id, true, case when email like 'demo-staff%' then 'staff' else 'owner' end
 from auth.users where email in ('demo-owner@mellowroast.app', 'demo-staff@mellowroast.app')
@@ -151,6 +171,14 @@ revoke all on function public.reset_demo() from public, anon, authenticated;
 create extension if not exists pg_cron;
 select cron.unschedule('reset-demo') where exists (select 1 from cron.job where jobname = 'reset-demo');
 select cron.schedule('reset-demo', '0 * * * *', 'select public.reset_demo()');
+
+-- 6) เจ้าของร้านตัวจริง: บัญชีอื่นที่ไม่ใช่เดโม (สร้างใน Authentication → Users ก่อนรัน) กลายเป็นเจ้าของร้าน
+--    ทำเฉพาะครั้งแรกที่ยังไม่มีเจ้าของร้านตัวจริง (รันซ้ำแล้วไม่ไปเปลี่ยนสิทธิ์พนักงาน)
+insert into public.admins (user_id, role)
+select u.id, 'owner' from auth.users u
+where u.email not in ('demo-owner@mellowroast.app', 'demo-staff@mellowroast.app')
+  and not exists (select 1 from public.admins a where not a.is_demo)
+on conflict (user_id) do nothing;
 
 -- รีเซ็ตครั้งแรกเลย
 select public.reset_demo();

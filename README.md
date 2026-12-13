@@ -122,7 +122,8 @@ push เข้า `main` แล้ว GitHub Actions (`.github/workflows/deploy.
 - กันสแปม: ร้านเดโมรับออเดอร์ได้ไม่เกิน 30 ออเดอร์ต่อ 10 นาที
 
 ตั้งค่า (ทำหลังขั้นตอนด้านบน):
-1. **Authentication → Users → Add user** สร้าง 2 บัญชี รหัส `mellowdemo` ทั้งคู่ ติ๊ก *Auto Confirm User*: `demo-owner@mellowroast.app` และ `demo-staff@mellowroast.app`
+1. ไม่ต้องสร้างบัญชีเดโมเอง: `demo.sql` สร้าง `demo-owner@mellowroast.app` และ `demo-staff@mellowroast.app` (รหัส `mellowdemo`) ให้อัตโนมัติ
+   และบัญชีอื่นที่มีอยู่แล้ว (บัญชีของคุณ) จะกลายเป็นเจ้าของร้าน ถ้ายังไม่มีเจ้าของร้านตัวจริง
 2. **SQL Editor** → วางไฟล์ `supabase/demo.sql` → **Run** (ถ้าขึ้น error เรื่อง pg_cron ให้ไปที่ **Database → Extensions** เปิด `pg_cron` แล้วรันใหม่)
 
 ส่งงานให้ร้านจริง: ไม่ต้องรัน `demo.sql` และตั้ง secret `VITE_DEMO=false` เพื่อซ่อนปุ่มเดโม
