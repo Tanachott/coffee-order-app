@@ -114,7 +114,7 @@ function useStoreValue() {
             unit_price: menu.unitPrice(l.productId, l.toppings), sweetness: l.sweetness, ice: l.ice, note: l.note,
             toppings: l.toppings.map((t) => menu.topById.get(t)!).filter(Boolean),
           })),
-          subtotal: cartTotal, discount, total,
+          subtotal: cartTotal, discount, total, payment_status: 'unpaid',
         }
         setState((s) => ({ ...s, demoOrders: [order, ...s.demoOrders] }))
       }
@@ -140,6 +140,9 @@ function useStoreValue() {
       branch,
       setBranch: (branchId: string) => setState((s) => ({ ...s, branchId })),
       setPayment: (payment: PaymentMethod) => setState((s) => ({ ...s, payment })),
+      // โหมดทดลองในเครื่อง: จำลองว่าตรวจสลิปผ่าน
+      markLocalPaid: (id: string) =>
+        setState((s) => ({ ...s, demoOrders: s.demoOrders.map((o) => (o.id === id ? { ...o, payment_status: 'paid', verify_note: 'เดโม: จำลองการตรวจสลิปผ่าน', paid_at: new Date().toISOString() } : o)) })),
       setName: (userName: string) => setState((s) => ({ ...s, userName })),
       setContact: (c: { userName?: string; phone?: string; address?: string }) => setState((s) => ({ ...s, ...c })),
       topUp: (amount: number) => setState((s) => ({ ...s, balance: s.balance + amount })),

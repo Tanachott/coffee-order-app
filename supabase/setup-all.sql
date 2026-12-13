@@ -1,6 +1,7 @@
 -- ไฟล์รวมสำหรับตั้งค่าครั้งเดียว: schema.sql + demo.sql (demo มีเมนูตั้งต้นในตัว)
 -- สร้างบัญชีเดโมใน Authentication → Users ก่อนรันไฟล์นี้
 
+
 -- =====================================================================
 -- Mellow Roast: โครงสร้างฐานข้อมูล (รันใน Supabase → SQL Editor ครั้งเดียว)
 -- =====================================================================
@@ -137,9 +138,31 @@ create index if not exists orders_created_idx on public.orders (created_at desc)
 alter table public.orders add column if not exists branch_id text;
 alter table public.orders add column if not exists payment_method text not null default 'cash';
 alter table public.orders add column if not exists delivery_fee numeric(10,2) not null default 0;
+alter table public.orders drop constraint if exists orders_payment_check;
+alter table public.orders add constraint orders_payment_check check (payment_method in ('cash', 'transfer', 'promptpay'));
+
+-- ---------- การชำระเงินด้วย QR พร้อมเพย์ + ตรวจสลิป ----------
+-- unpaid = ยังไม่จ่าย, pending = ส่งสลิปแล้วรอตรวจ, paid = จ่ายแล้ว, rejected = สลิปไม่ผ่าน
+alter table public.orders add column if not exists payment_status text not null default 'unpaid';
+alter table public.orders add column if not exists slip_path text;      -- ไฟล์สลิปใน Storage (bucket: slips)
+alter table public.orders add column if not exists slip_ref text;       -- เลขอ้างอิงธุรกรรมจากสลิป (กันสลิปซ้ำ)
+alter table public.orders add column if not exists slip_attempts int not null default 0;
+alter table public.orders add column if not exists paid_at timestamptz;
+alter table public.orders add column if not exists verify_note text;
 do $$ begin
-  alter table public.orders add constraint orders_payment_check check (payment_method in ('cash', 'transfer'));
+  alter table public.orders add constraint orders_payment_status_check check (payment_status in ('unpaid', 'pending', 'paid', 'rejected'));
 exception when duplicate_object then null; end $$;
+create unique index if not exists orders_slip_ref_key on public.orders (slip_ref) where slip_ref is not null;
+
+-- ---------- ตั้งค่าร้าน (มีแถวเดียว) ----------
+create table if not exists public.shop_settings (
+  id int primary key default 1 check (id = 1),
+  shop_name text not null default 'Mellow Roast',
+  promptpay_id text not null default '',     -- เบอร์มือถือ / เลขบัตรประชาชน / เลขผู้เสียภาษี
+  promptpay_name text not null default '',   -- ชื่อบัญชีที่ลูกค้าจะเห็น
+  updated_at timestamptz not null default now()
+);
+insert into public.shop_settings (id) values (1) on conflict do nothing;
 
 -- ---------- Row Level Security ----------
 alter table public.admins enable row level security;
@@ -149,6 +172,7 @@ alter table public.products enable row level security;
 alter table public.promotions enable row level security;
 alter table public.orders enable row level security;
 alter table public.branches enable row level security;
+alter table public.shop_settings enable row level security;
 
 drop policy if exists "admins read self" on public.admins;
 create policy "admins read self" on public.admins for select using (user_id = auth.uid());
@@ -192,6 +216,11 @@ drop policy if exists "admin update branches" on public.branches;
 create policy "admin update branches" on public.branches for update using (public.is_owner()) with check (public.is_owner());
 drop policy if exists "admin delete branches" on public.branches;
 create policy "admin delete branches" on public.branches for delete using (public.is_full_admin());
+
+drop policy if exists "public read settings" on public.shop_settings;
+create policy "public read settings" on public.shop_settings for select using (true);
+drop policy if exists "owner update settings" on public.shop_settings;
+create policy "owner update settings" on public.shop_settings for update using (public.is_owner()) with check (public.is_owner());
 
 -- ลูกค้าเห็นเฉพาะโปรที่เป็นแบนเนอร์ (โค้ดอื่นตรวจผ่านฟังก์ชัน check_promo)
 drop policy if exists "public read banners" on public.promotions;
@@ -243,6 +272,36 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
   update public.branches set is_open = p_open where id = p_id;
+end $$;
+
+-- พนักงานยืนยัน / ปฏิเสธการชำระเงินเอง (กรณีระบบตรวจสลิปอัตโนมัติไม่ได้)
+create or replace function public.set_payment_status(p_id uuid, p_status text, p_note text default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'ไม่มีสิทธิ์'; end if;
+  if p_status not in ('unpaid', 'pending', 'paid', 'rejected') then raise exception 'สถานะไม่ถูกต้อง'; end if;
+  update public.orders
+     set payment_status = p_status,
+         paid_at = case when p_status = 'paid' then now() end,
+         verify_note = coalesce(p_note, case p_status when 'paid' then 'พนักงานยืนยันยอดแล้ว'
+                                                     when 'rejected' then 'พนักงานตรวจแล้วไม่พบยอดโอน' end)
+   where id = p_id;
+end $$;
+
+-- ร้านเดโม: จำลองการตรวจสลิป (ใช้ได้เฉพาะตอนมีบัญชีเดโมในระบบ)
+create or replace function public.demo_verify_slip(p_id uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare o public.orders;
+begin
+  if not exists (select 1 from public.admins a where a.is_demo) then raise exception 'ใช้ได้เฉพาะร้านเดโม'; end if;
+  select * into o from public.orders where id = p_id;
+  if not found or o.payment_method <> 'promptpay' then raise exception 'ไม่พบออเดอร์'; end if;
+  if o.payment_status = 'paid' then return 'paid'; end if;
+  if o.slip_attempts >= 5 then raise exception 'ส่งสลิปเกินจำนวนครั้งที่กำหนด กรุณาติดต่อร้าน'; end if;
+  update public.orders set payment_status = 'paid', paid_at = now(), slip_attempts = slip_attempts + 1,
+         slip_ref = 'DEMO-' || replace(p_id::text, '-', ''), verify_note = 'เดโม: จำลองการตรวจสลิปผ่าน'
+   where id = p_id;
+  return 'paid';
 end $$;
 
 -- ---------- ทีมงาน (เจ้าของร้านตัวจริงเท่านั้น) ----------
@@ -301,7 +360,8 @@ begin
         'pickup', count(*) filter (where mode = 'pickup'), 'delivery', count(*) filter (where mode = 'delivery'),
         'delivery_fee', coalesce(sum(delivery_fee), 0),
         'cash', coalesce(sum(total) filter (where payment_method = 'cash'), 0),
-        'transfer', coalesce(sum(total) filter (where payment_method = 'transfer'), 0))
+        'transfer', coalesce(sum(total) filter (where payment_method = 'transfer'), 0),
+        'promptpay', coalesce(sum(total) filter (where payment_method = 'promptpay'), 0))
       from ok),
     'hours', (select coalesce(jsonb_agg(jsonb_build_object('hour', h, 'orders', coalesce(x.n, 0), 'net', coalesce(x.net, 0)) order by h), '[]')
               from generate_series(6, 22) h
@@ -363,7 +423,7 @@ begin
   if coalesce(trim(p_customer_name), '') = '' then raise exception 'กรุณาใส่ชื่อ'; end if;
   if p_mode not in ('pickup', 'delivery') then raise exception 'รูปแบบการรับไม่ถูกต้อง'; end if;
   if p_mode = 'delivery' and coalesce(trim(p_address), '') = '' then raise exception 'กรุณาใส่ที่อยู่จัดส่ง'; end if;
-  if coalesce(p_payment_method, 'cash') not in ('cash', 'transfer') then raise exception 'วิธีชำระเงินไม่ถูกต้อง'; end if;
+  if coalesce(p_payment_method, 'cash') not in ('cash', 'transfer', 'promptpay') then raise exception 'วิธีชำระเงินไม่ถูกต้อง'; end if;
   select * into br from public.branches b where b.id = p_branch_id;
   if not found then raise exception 'กรุณาเลือกสาขา'; end if;
   if not br.is_open then raise exception '% ปิดรับออเดอร์อยู่', br.name; end if;
@@ -422,9 +482,11 @@ end $$;
 drop function if exists public.get_order(uuid);
 create or replace function public.get_order(p_id uuid)
 returns table (id uuid, order_no int, created_at timestamptz, status public.order_status, mode text, store text, items jsonb,
-               subtotal numeric, discount numeric, delivery_fee numeric, total numeric, payment_method text)
+               subtotal numeric, discount numeric, delivery_fee numeric, total numeric, payment_method text,
+               payment_status text, verify_note text, paid_at timestamptz)
 language sql stable security definer set search_path = public
-as $$ select o.id, o.order_no, o.created_at, o.status, o.mode, o.store, o.items, o.subtotal, o.discount, o.delivery_fee, o.total, o.payment_method
+as $$ select o.id, o.order_no, o.created_at, o.status, o.mode, o.store, o.items, o.subtotal, o.discount, o.delivery_fee, o.total, o.payment_method,
+             o.payment_status, o.verify_note, o.paid_at
       from public.orders o where o.id = p_id $$;
 
 -- อัปเดตเวลาแก้ไขอัตโนมัติ
@@ -450,6 +512,31 @@ grant execute on function public.set_order_status(uuid, public.order_status) to 
 grant execute on function public.set_product_sold_out(text, boolean) to authenticated;
 grant execute on function public.set_topping_active(text, boolean) to authenticated;
 grant execute on function public.sales_report(date, date) to authenticated;
+grant execute on function public.set_payment_status(uuid, text, text) to authenticated;
+grant execute on function public.demo_verify_slip(uuid) to anon, authenticated;
+
+-- ห้ามบัญชีเดโมเปลี่ยนเลขพร้อมเพย์ (กันคนแปลกหน้าใส่เลขตัวเองให้ลูกค้าโอน)
+create or replace function public.protect_demo_settings() returns trigger language plpgsql as $$
+begin
+  if public.is_demo_admin() and (new.promptpay_id is distinct from old.promptpay_id or new.promptpay_name is distinct from old.promptpay_name) then
+    raise exception 'บัญชีเดโมแก้เลขพร้อมเพย์ไม่ได้';
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists shop_settings_protect on public.shop_settings;
+create trigger shop_settings_protect before update on public.shop_settings for each row execute function public.protect_demo_settings();
+
+-- ---------- ที่เก็บรูปสลิป (ส่วนตัว: อัปโหลดผ่าน Edge Function, ผู้จัดการดูได้) ----------
+do $$ begin
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('slips', 'slips', false, 4194304, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+  on conflict (id) do nothing;
+exception when undefined_table then null; end $$;
+do $$ begin
+  drop policy if exists "admin read slips" on storage.objects;
+  create policy "admin read slips" on storage.objects for select using (bucket_id = 'slips' and public.is_admin());
+exception when undefined_table then null; end $$;
 revoke all on function public.find_promo(text, numeric) from public, anon, authenticated;
 
 -- ออเดอร์ใหม่เด้งขึ้นจอผู้จัดการแบบสด (Realtime)
@@ -564,6 +651,9 @@ insert into public.branches (id, name, address, hours, is_open, pickup, delivery
 on conflict (id) do nothing;
 
   -- ประวัติยอดขาย 14 วันย้อนหลัง (ให้หน้ารายงานมีข้อมูล)
+  -- ตั้งค่าร้านเดโม (เลขพร้อมเพย์ปลอม: สแกนแล้วโอนจริงไม่ได้)
+  update public.shop_settings set shop_name = 'Mellow Roast', promptpay_id = '0000000000', promptpay_name = 'ร้านเดโม (ห้ามโอนจริง)' where id = 1;
+
   insert into public.orders (customer_name, mode, store, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method)
   select 'ลูกค้า', case when random() < 0.7 then 'pickup' else 'delivery' end, 'สาขาสยาม',
          jsonb_build_array(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', q, 'unit_price', p.price,
@@ -573,11 +663,14 @@ on conflict (id) do nothing;
          case when random() < 0.05 then 'cancelled'::public.order_status else 'completed' end,
          date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'
            - (day || ' days')::interval + (((array[7,8,8,8,9,9,10,11,12,12,12,13,14,15,15,16,17,18])[1 + floor(random() * 18)::int]) || ' hours')::interval + (floor(random() * 60) || ' minutes')::interval,
-         'siam', case when random() < 0.55 then 'transfer' else 'cash' end
+         'siam', (array['cash','cash','transfer','promptpay','promptpay'])[1 + floor(random() * 5)::int]
   from generate_series(1, 14) day,
        lateral generate_series(1, 12 + (random() * 14)::int + case when extract(isodow from now() - (day || ' days')::interval) >= 6 then 10 else 0 end) n,
        lateral (select * from public.products where active order by random() + n * 0 + day * 0 limit 1) p,
        lateral (select 1 + (random() + n * 0 < 0.25)::int as q, random() + day * 0 < 0.2 as disc) r;
+  update public.orders set payment_status = 'paid', paid_at = created_at + interval '1 minute',
+         verify_note = case when payment_method = 'promptpay' then 'ตรวจสลิปอัตโนมัติผ่าน' end
+   where status = 'completed';
 
   -- ออเดอร์ตัวอย่างให้จอผู้จัดการไม่ว่าง
   insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method, delivery_fee) values
@@ -586,10 +679,13 @@ on conflict (id) do nothing;
      154, null, 0, 154, 'preparing', now() - interval '6 minutes', 'siam', 'cash', 0),
     ('คุณบอส', '0822222222', 'delivery', 'สาขาสยาม', '99/1 ซ.อารีย์ 2 พญาไท กทม.',
      '[{"product_id":"p10","name":"Matcha Latte","qty":2,"unit_price":89,"sweetness":"หวานปกติ","ice":"น้ำแข็งน้อย","toppings":[{"id":"pearl","name":"ไข่มุกบราวน์ชูการ์","price":10}],"note":"ฝากไว้ที่ป้อม รปภ."}]',
-     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes', 'siam', 'transfer', 0),
+     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes', 'siam', 'promptpay', 0),
     ('คุณแพร', null, 'pickup', 'สาขาอโศก', null,
      '[{"product_id":"p4","name":"Americano","qty":1,"unit_price":55,"sweetness":"ไม่หวาน","ice":"น้ำแข็งปกติ","toppings":[],"note":""}]',
      55, null, 0, 55, 'ready', now() - interval '12 minutes', 'asok', 'cash', 0);
+  update public.orders set payment_status = 'paid', paid_at = now() - interval '1 minute', slip_ref = 'DEMO-SAMPLE-1',
+         verify_note = 'ตรวจสลิปอัตโนมัติผ่าน: ยอดตรง บัญชีผู้รับตรง'
+   where customer_name = 'คุณบอส';
 
   -- คืนรหัสผ่านบัญชีเดโม (เผื่อถูกเปลี่ยน)
   update auth.users set encrypted_password = crypt(public.demo_password(), gen_salt('bf'))

@@ -4,7 +4,7 @@ import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import { useStore } from '../store'
 import { useMenu } from '../menu'
 import { supabase } from '../lib/supabase'
-import { deliveryFeeFor, paymentLabel, type PaymentMethod } from '../data'
+import { deliveryFeeFor, paymentHint, paymentLabel, type PaymentMethod } from '../data'
 import TopBar from '../components/TopBar'
 import Drink from '../components/Drink'
 
@@ -99,12 +99,12 @@ export default function Cart() {
 
           <section className="mt-4 rounded-3xl bg-white p-4 shadow-soft">
             <h2 className="font-semibold">วิธีชำระเงิน</h2>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               {(Object.keys(paymentLabel) as PaymentMethod[]).map((m) => (
                 <button key={m} onClick={() => setPayment(m)} className={`rounded-xl py-2.5 text-sm ${state.payment === m ? 'bg-espresso text-cream' : 'bg-cream'}`}>{paymentLabel[m]}</button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-espresso-soft">{state.payment === 'cash' ? 'จ่ายที่ร้าน หรือกับพนักงานส่ง' : 'โอนตอนรับสินค้า แสดงสลิปให้พนักงาน'}</p>
+            <p className="mt-2 text-xs text-espresso-soft">{paymentHint[state.payment]}</p>
           </section>
           {branch && !branch.isOpen && <p className="mt-4 rounded-2xl bg-clay-soft p-3 text-sm text-clay-dark">{branch.name} ปิดรับออเดอร์อยู่ เลือกสาขาอื่นในหน้าเมนู</p>}
 

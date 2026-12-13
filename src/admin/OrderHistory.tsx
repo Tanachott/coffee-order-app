@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Printer, Search } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { normOrder, statusLabel, type Order, type OrderStatus } from '../lib/db'
-import { paymentLabel } from '../data'
+import PaymentInfo from './PaymentInfo'
 import OrderItems from '../components/OrderItems'
 import { Btn, Card, Input, Modal } from './ui'
 import { printTicket } from './print'
@@ -70,7 +70,7 @@ export default function OrderHistory() {
                 <td>{o.customer_name}</td>
                 <td>{o.store}{o.mode === 'delivery' && ' 🛵'}</td>
                 <td className="max-w-[220px] truncate">{o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</td>
-                <td className="text-right">฿{o.total}</td>
+                <td className="text-right">฿{o.total}{o.payment_status === 'paid' ? ' ✓' : o.payment_status === 'pending' ? ' ⏳' : ''}</td>
                 <td className="px-3"><span className={`rounded-lg px-2 py-0.5 text-xs ${statusTone[o.status]}`}>{statusLabel[o.status]}</span></td>
               </tr>
             ))}
@@ -82,8 +82,9 @@ export default function OrderHistory() {
         <Modal title={`ออเดอร์ #${open.order_no}`} onClose={() => setOpen(null)}>
           <p className="text-sm text-espresso-soft">
             {new Date(open.created_at).toLocaleString('th-TH')} · {open.mode === 'pickup' ? 'รับเอง' : 'จัดส่ง'} · {open.store}<br />
-            {open.customer_name} {open.phone && `· ${open.phone}`} {open.payment_method && `· ${paymentLabel[open.payment_method]}`}
+            {open.customer_name} {open.phone && `· ${open.phone}`} 
           </p>
+          <PaymentInfo order={open} onChanged={(p: Partial<Order>) => setOpen({ ...open, ...p })} />
           {open.address && <p className="mt-2 rounded-lg bg-white p-2 text-sm">📍 {open.address}</p>}
           <div className="mt-4 rounded-2xl bg-white p-4"><OrderItems items={open.items} /></div>
           <dl className="mt-3 space-y-1 text-sm">

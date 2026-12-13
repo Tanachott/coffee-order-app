@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ClipboardList, Coffee, History, LayoutGrid, LogOut, Percent, Sparkles, Store, Users } from 'lucide-react'
+import { BarChart3, ClipboardList, Coffee, History, LayoutGrid, LogOut, Percent, Settings, Sparkles, Store, Users } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { SHOP_NAME } from '../data'
@@ -10,6 +10,7 @@ import ReportsAdmin from './ReportsAdmin'
 import OrderHistory from './OrderHistory'
 import BranchesAdmin from './BranchesAdmin'
 import TeamAdmin from './TeamAdmin'
+import SettingsAdmin from './SettingsAdmin'
 import { Btn, Field, Input } from './ui'
 import OrdersBoard from './OrdersBoard'
 import ProductsAdmin from './ProductsAdmin'
@@ -28,6 +29,7 @@ const tabs = [
   { to: '/admin/promos', label: 'โปรโมชัน', Icon: Percent },
   { to: '/admin/branches', label: 'สาขา', Icon: Store, staff: true },
   { to: '/admin/team', label: 'ทีมงาน', Icon: Users },
+  { to: '/admin/settings', label: 'ตั้งค่าร้าน', Icon: Settings },
 ]
 
 export default function AdminApp() {
@@ -114,6 +116,7 @@ export default function AdminApp() {
                 <Route path="/admin/reports" element={<ReportsAdmin />} />
                 <Route path="/admin/history" element={<OrderHistory />} />
                 <Route path="/admin/team" element={<TeamAdmin />} />
+                <Route path="/admin/settings" element={<SettingsAdmin />} />
               </>
             )}
             <Route path="*" element={<Navigate to="/admin" replace />} />

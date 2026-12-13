@@ -105,6 +105,9 @@ insert into public.branches (id, name, address, hours, is_open, pickup, delivery
 on conflict (id) do nothing;
 
   -- ประวัติยอดขาย 14 วันย้อนหลัง (ให้หน้ารายงานมีข้อมูล)
+  -- ตั้งค่าร้านเดโม (เลขพร้อมเพย์ปลอม: สแกนแล้วโอนจริงไม่ได้)
+  update public.shop_settings set shop_name = 'Mellow Roast', promptpay_id = '0000000000', promptpay_name = 'ร้านเดโม (ห้ามโอนจริง)' where id = 1;
+
   insert into public.orders (customer_name, mode, store, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method)
   select 'ลูกค้า', case when random() < 0.7 then 'pickup' else 'delivery' end, 'สาขาสยาม',
          jsonb_build_array(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', q, 'unit_price', p.price,
@@ -114,11 +117,14 @@ on conflict (id) do nothing;
          case when random() < 0.05 then 'cancelled'::public.order_status else 'completed' end,
          date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok'
            - (day || ' days')::interval + (((array[7,8,8,8,9,9,10,11,12,12,12,13,14,15,15,16,17,18])[1 + floor(random() * 18)::int]) || ' hours')::interval + (floor(random() * 60) || ' minutes')::interval,
-         'siam', case when random() < 0.55 then 'transfer' else 'cash' end
+         'siam', (array['cash','cash','transfer','promptpay','promptpay'])[1 + floor(random() * 5)::int]
   from generate_series(1, 14) day,
        lateral generate_series(1, 12 + (random() * 14)::int + case when extract(isodow from now() - (day || ' days')::interval) >= 6 then 10 else 0 end) n,
        lateral (select * from public.products where active order by random() + n * 0 + day * 0 limit 1) p,
        lateral (select 1 + (random() + n * 0 < 0.25)::int as q, random() + day * 0 < 0.2 as disc) r;
+  update public.orders set payment_status = 'paid', paid_at = created_at + interval '1 minute',
+         verify_note = case when payment_method = 'promptpay' then 'ตรวจสลิปอัตโนมัติผ่าน' end
+   where status = 'completed';
 
   -- ออเดอร์ตัวอย่างให้จอผู้จัดการไม่ว่าง
   insert into public.orders (customer_name, phone, mode, store, address, items, subtotal, promo_code, discount, total, status, created_at, branch_id, payment_method, delivery_fee) values
@@ -127,10 +133,13 @@ on conflict (id) do nothing;
      154, null, 0, 154, 'preparing', now() - interval '6 minutes', 'siam', 'cash', 0),
     ('คุณบอส', '0822222222', 'delivery', 'สาขาสยาม', '99/1 ซ.อารีย์ 2 พญาไท กทม.',
      '[{"product_id":"p10","name":"Matcha Latte","qty":2,"unit_price":89,"sweetness":"หวานปกติ","ice":"น้ำแข็งน้อย","toppings":[{"id":"pearl","name":"ไข่มุกบราวน์ชูการ์","price":10}],"note":"ฝากไว้ที่ป้อม รปภ."}]',
-     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes', 'siam', 'transfer', 0),
+     178, 'MELLOW20', 36, 142, 'received', now() - interval '2 minutes', 'siam', 'promptpay', 0),
     ('คุณแพร', null, 'pickup', 'สาขาอโศก', null,
      '[{"product_id":"p4","name":"Americano","qty":1,"unit_price":55,"sweetness":"ไม่หวาน","ice":"น้ำแข็งปกติ","toppings":[],"note":""}]',
      55, null, 0, 55, 'ready', now() - interval '12 minutes', 'asok', 'cash', 0);
+  update public.orders set payment_status = 'paid', paid_at = now() - interval '1 minute', slip_ref = 'DEMO-SAMPLE-1',
+         verify_note = 'ตรวจสลิปอัตโนมัติผ่าน: ยอดตรง บัญชีผู้รับตรง'
+   where customer_name = 'คุณบอส';
 
   -- คืนรหัสผ่านบัญชีเดโม (เผื่อถูกเปลี่ยน)
   update auth.users set encrypted_password = crypt(public.demo_password(), gen_salt('bf'))

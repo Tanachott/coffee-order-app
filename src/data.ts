@@ -28,8 +28,19 @@ export type Branch = {
   id: string; name: string; address: string; hours: string; isOpen: boolean
   pickup: boolean; delivery: boolean; deliveryFee: number; freeDeliveryMin: number; sortOrder: number
 }
-export type PaymentMethod = 'cash' | 'transfer'
-export const paymentLabel: Record<PaymentMethod, string> = { cash: 'เงินสด', transfer: 'โอน / พร้อมเพย์' }
+export type PaymentMethod = 'cash' | 'transfer' | 'promptpay'
+export const paymentLabel: Record<PaymentMethod, string> = { promptpay: 'QR พร้อมเพย์', transfer: 'โอนเอง', cash: 'เงินสด' }
+export const paymentHint: Record<PaymentMethod, string> = {
+  promptpay: 'สแกน QR ยอดตรงตามออเดอร์ แล้วแนบสลิป ระบบตรวจให้อัตโนมัติ',
+  transfer: 'โอนตอนรับสินค้า แสดงสลิปให้พนักงาน',
+  cash: 'จ่ายที่ร้าน หรือกับพนักงานส่ง',
+}
+export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'rejected'
+export const paymentStatusLabel: Record<PaymentStatus, string> = {
+  unpaid: 'ยังไม่ชำระ', pending: 'รอตรวจสลิป', paid: 'ชำระแล้ว', rejected: 'สลิปไม่ผ่าน',
+}
+export type ShopSettings = { shopName: string; promptpayId: string; promptpayName: string }
+export const localSettings: ShopSettings = { shopName: 'Mellow Roast', promptpayId: '0000000000', promptpayName: 'ร้านเดโม (ห้ามโอนจริง)' }
 
 export const localBranches: Branch[] = [
   { id: 'siam', name: 'สาขาสยาม', address: 'ชั้น 1 อาคารตัวอย่าง ถ.พระราม 1', hours: '07:00-20:00', isOpen: true, pickup: true, delivery: true, deliveryFee: 30, freeDeliveryMin: 150, sortOrder: 1 },

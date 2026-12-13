@@ -8,7 +8,7 @@ import { downloadCsv } from './print'
 
 type Summary = {
   orders: number; gross: number; discount: number; net: number; avg: number; cups: number; cancelled: number
-  pickup: number; delivery: number; delivery_fee: number; cash: number; transfer: number
+  pickup: number; delivery: number; delivery_fee: number; cash: number; transfer: number; promptpay?: number
 }
 type Day = { date: string; orders: number; gross: number; discount: number; net: number }
 type Hour = { hour: number; orders: number; net: number }
@@ -119,11 +119,11 @@ export default function ReportsAdmin() {
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Card>
               <h2 className="mb-3 font-semibold">วิธีชำระเงิน</h2>
-              <Split a={{ label: paymentLabel.cash, value: s.cash }} b={{ label: paymentLabel.transfer, value: s.transfer }} fmt={baht} />
+              <Split parts={[{ label: paymentLabel.promptpay, value: s.promptpay ?? 0 }, { label: paymentLabel.transfer, value: s.transfer }, { label: paymentLabel.cash, value: s.cash }]} fmt={baht} />
             </Card>
             <Card>
               <h2 className="mb-3 font-semibold">รับเอง / จัดส่ง</h2>
-              <Split a={{ label: 'รับเองที่ร้าน', value: s.pickup }} b={{ label: 'จัดส่ง', value: s.delivery }} fmt={(n) => `${n} ออเดอร์`} />
+              <Split parts={[{ label: 'รับเองที่ร้าน', value: s.pickup }, { label: 'จัดส่ง', value: s.delivery }]} fmt={(n) => `${n} ออเดอร์`} />
               <p className="mt-2 text-xs text-espresso-soft">ค่าส่งที่เก็บได้ {baht(s.delivery_fee)}</p>
             </Card>
           </div>
@@ -192,18 +192,18 @@ function TopList({ top }: { top: Top[] }) {
   )
 }
 
-function Split({ a, b, fmt }: { a: { label: string; value: number }; b: { label: string; value: number }; fmt: (n: number) => string }) {
-  const total = a.value + b.value || 1
-  const pa = Math.round((a.value / total) * 100)
+const splitColors = ['bg-espresso', 'bg-sage', 'bg-clay']
+function Split({ parts, fmt }: { parts: { label: string; value: number }[]; fmt: (n: number) => string }) {
+  const total = parts.reduce((t, p) => t + p.value, 0) || 1
   return (
     <div>
-      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full">
-        <div className="bg-espresso" style={{ width: `${pa}%` }} />
-        <div className="flex-1 bg-sage" />
+      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full bg-cream">
+        {parts.map((p, i) => p.value > 0 && <div key={p.label} className={splitColors[i]} style={{ width: `${(p.value / total) * 100}%` }} title={`${p.label} ${fmt(p.value)}`} />)}
       </div>
-      <div className="mt-2 flex justify-between text-sm">
-        <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-espresso" />{a.label} {fmt(a.value)} ({pa}%)</span>
-        <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-sage" />{b.label} {fmt(b.value)} ({100 - pa}%)</span>
+      <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+        {parts.map((p, i) => (
+          <span key={p.label}><span className={`mr-1 inline-block h-2.5 w-2.5 rounded-sm ${splitColors[i]}`} />{p.label} {fmt(p.value)} ({Math.round((p.value / total) * 100)}%)</span>
+        ))}
       </div>
     </div>
   )

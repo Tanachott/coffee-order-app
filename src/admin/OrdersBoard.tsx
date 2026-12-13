@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bike, Phone, Printer, Store, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { normOrder, statusLabel, type Order, type OrderStatus } from '../lib/db'
-import { paymentLabel } from '../data'
+import PaymentInfo from './PaymentInfo'
 import { useAdmin } from './AdminContext'
 import { printTicket } from './print'
 import OrderItems from '../components/OrderItems'
@@ -141,7 +141,8 @@ export function OrderCard({ order: o, onStatus }: { order: Order; onStatus: (id:
       {o.phone && <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-1 text-xs text-clay"><Phone size={12} /> {o.phone}</a>}
       <div className="mt-3 border-t border-cream-deep pt-3"><OrderItems items={o.items} dark /></div>
       {o.promo_code && <p className="mt-2 text-xs text-sage">โค้ด {o.promo_code} ลด ฿{o.discount}</p>}
-      <p className="mt-1 text-xs text-espresso-soft">{o.payment_method && paymentLabel[o.payment_method]}{!!o.delivery_fee && ` · ค่าส่ง ฿${o.delivery_fee}`}</p>
+      {!!o.delivery_fee && <p className="mt-1 text-xs text-espresso-soft">ค่าส่ง ฿{o.delivery_fee}</p>}
+      <PaymentInfo order={o} compact />
       {/* ปุ่มหลักยืดหด ส่วนปุ่มพิมพ์/ยกเลิกเป็นไอคอนเล็ก → ไม่ล้นการ์ดแม้คอลัมน์แคบ */}
       <footer className="mt-3 flex items-center gap-2">
         {n && <Btn tone="clay" className="min-w-0 flex-1 !whitespace-normal leading-tight" onClick={() => onStatus(o.id, n.to)}>{n.label}</Btn>}

@@ -7,6 +7,7 @@ import { paymentLabel } from '../data'
 import { useStore } from '../store'
 import TopBar from '../components/TopBar'
 import OrderItems from '../components/OrderItems'
+import PromptPayPanel from '../components/PromptPayPanel'
 
 const steps: OrderStatus[] = ['received', 'preparing', 'ready', 'completed']
 
@@ -69,12 +70,15 @@ export default function OrderStatusPage() {
               {order.status === 'ready' && (order.mode === 'pickup' ? ' · มารับได้เลย!' : ' · กำลังออกไปส่ง')}
             </p>
           </section>
+          {order.payment_method === 'promptpay' && order.status !== 'cancelled' && (
+            <PromptPayPanel order={order} onChange={(p) => setOrder((o) => (o ? { ...o, ...p } : o))} />
+          )}
           <section className="rounded-3xl bg-white p-5 shadow-soft">
             <OrderItems items={order.items} />
             <dl className="mt-4 space-y-1 border-t border-dashed border-sand pt-3 text-sm">
               {order.discount > 0 && <div className="flex justify-between text-sage"><dt>ส่วนลด</dt><dd>-฿{order.discount}</dd></div>}
               {!!order.delivery_fee && <div className="flex justify-between"><dt>ค่าส่ง</dt><dd>฿{order.delivery_fee}</dd></div>}
-              {order.payment_method && <div className="flex justify-between text-espresso-soft"><dt>ชำระด้วย</dt><dd>{paymentLabel[order.payment_method]}</dd></div>}
+              {order.payment_method && <div className="flex justify-between text-espresso-soft"><dt>ชำระด้วย</dt><dd>{paymentLabel[order.payment_method]}{order.payment_status === 'paid' && ' · ชำระแล้ว'}</dd></div>}
               <div className="flex justify-between text-lg font-semibold"><dt>ยอดชำระ</dt><dd>฿{order.total}</dd></div>
             </dl>
           </section>

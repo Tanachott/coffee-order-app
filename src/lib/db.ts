@@ -1,5 +1,5 @@
 // แปลงข้อมูลระหว่างตารางใน Supabase ↔ type ในแอป
-import type { Branch, Category, PaymentMethod, Product, Topping } from '../data'
+import type { Branch, Category, PaymentMethod, PaymentStatus, Product, ShopSettings, Topping } from '../data'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const toCategory = (r: any): Category => ({
@@ -45,7 +45,12 @@ export type Order = {
   store?: string | null; address?: string | null; customer_name?: string; phone?: string | null
   items: OrderItem[]; subtotal: number; discount: number; total: number; promo_code?: string | null
   delivery_fee?: number; payment_method?: PaymentMethod; branch_id?: string | null
+  payment_status?: PaymentStatus; verify_note?: string | null; slip_path?: string | null; paid_at?: string | null
 }
+
+export const toSettings = (r: any): ShopSettings => ({
+  shopName: r.shop_name ?? '', promptpayId: r.promptpay_id ?? '', promptpayName: r.promptpay_name ?? '',
+})
 
 // แปลงตัวเลขจาก Postgres (numeric มาเป็น string)
 export const normOrder = (o: any): Order => ({
