@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bike, Phone, Printer, Store } from 'lucide-react'
+import { Bike, Phone, Printer, Store, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { normOrder, statusLabel, type Order, type OrderStatus } from '../lib/db'
 import { paymentLabel } from '../data'
@@ -15,7 +15,7 @@ const columns: { status: OrderStatus; tone: string }[] = [
 ]
 const next: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
   received: { to: 'preparing', label: 'เริ่มทำ' },
-  preparing: { to: 'ready', label: 'ทำเสร็จ พร้อมรับ' },
+  preparing: { to: 'ready', label: 'พร้อมรับ' },
   ready: { to: 'completed', label: 'ลูกค้ารับแล้ว' },
 }
 
@@ -142,11 +142,12 @@ export function OrderCard({ order: o, onStatus }: { order: Order; onStatus: (id:
       <div className="mt-3 border-t border-cream-deep pt-3"><OrderItems items={o.items} dark /></div>
       {o.promo_code && <p className="mt-2 text-xs text-sage">โค้ด {o.promo_code} ลด ฿{o.discount}</p>}
       <p className="mt-1 text-xs text-espresso-soft">{o.payment_method && paymentLabel[o.payment_method]}{!!o.delivery_fee && ` · ค่าส่ง ฿${o.delivery_fee}`}</p>
-      <footer className="mt-3 flex gap-2">
-        {n && <Btn tone="clay" className="flex-1" onClick={() => onStatus(o.id, n.to)}>{n.label}</Btn>}
-        <Btn tone="ghost" aria-label="พิมพ์ใบออเดอร์" onClick={() => printTicket(o)}><Printer size={16} /></Btn>
+      {/* ปุ่มหลักยืดหด ส่วนปุ่มพิมพ์/ยกเลิกเป็นไอคอนเล็ก → ไม่ล้นการ์ดแม้คอลัมน์แคบ */}
+      <footer className="mt-3 flex items-center gap-2">
+        {n && <Btn tone="clay" className="min-w-0 flex-1 !whitespace-normal leading-tight" onClick={() => onStatus(o.id, n.to)}>{n.label}</Btn>}
+        <Btn tone="ghost" className="shrink-0 !px-2.5" aria-label="พิมพ์ใบออเดอร์" title="พิมพ์ใบออเดอร์" onClick={() => printTicket(o)}><Printer size={16} /></Btn>
         {o.status !== 'completed' && o.status !== 'cancelled' && (
-          <Btn tone="danger" onClick={() => confirmCancel() && onStatus(o.id, 'cancelled')}>ยกเลิก</Btn>
+          <Btn tone="danger" className="shrink-0 !px-2.5" aria-label="ยกเลิกออเดอร์" title="ยกเลิกออเดอร์" onClick={() => confirmCancel() && onStatus(o.id, 'cancelled')}><X size={16} /></Btn>
         )}
         {(o.status === 'completed' || o.status === 'cancelled') && <span className="text-sm text-espresso-soft">{statusLabel[o.status]}</span>}
       </footer>
