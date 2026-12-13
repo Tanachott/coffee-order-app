@@ -24,12 +24,16 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # ค่า Supabase อ่านจาก .env.production / ถ้าตั้ง Secrets ไว้จะใช้ Secrets แทน
+      - run: |
+          if [ -n "$S_URL" ]; then export VITE_SUPABASE_URL="$S_URL"; fi
+          if [ -n "$S_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$S_KEY"; fi
+          if [ -n "$S_DEMO" ]; then export VITE_DEMO="$S_DEMO"; fi
+          npm run build
         env:
-          # ตั้งใน Settings → Secrets and variables → Actions (ไม่ตั้ง = เว็บทำงานแบบโหมดทดลอง)
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_DEMO: ${{ secrets.VITE_DEMO }}
+          S_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          S_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          S_DEMO: ${{ secrets.VITE_DEMO }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
