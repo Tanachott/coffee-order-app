@@ -47,10 +47,10 @@ export default function OrderStatusPage() {
       {!order && !missing && <p className="p-10 text-center text-espresso-soft">กำลังโหลด...</p>}
       {order && (
         <div className="space-y-4 px-6">
-          <section className="rounded-3xl bg-espresso p-6 text-cream">
-            <p className="text-xs text-cream/55">สถานะ</p>
+          <section className="rounded-3xl bg-roast p-6 text-paper">
+            <p className="text-xs text-paper/55">สถานะ</p>
             <p className="serif mt-2 text-[32px] font-semibold leading-none">{statusLabel[order.status]}</p>
-            <p className="mt-2 text-sm text-cream/70">
+            <p className="mt-2 text-sm text-paper/70">
               {order.mode === 'pickup' ? `รับที่ ${order.store ?? ''}` : 'จัดส่งถึงที่อยู่'}
               {order.status === 'ready' && (order.mode === 'pickup' ? ' · มารับได้เลย' : ' · กำลังออกไปส่ง')}
             </p>
@@ -58,8 +58,8 @@ export default function OrderStatusPage() {
               <ol className="mt-6 grid grid-cols-4 gap-1.5">
                 {steps.map((st, i) => (
                   <li key={st}>
-                    <span className={`block h-1 rounded-full ${i <= idx ? 'bg-clay' : 'bg-cream/15'}`} />
-                    <span className={`mt-2 block text-[11px] ${i <= idx ? 'text-cream' : 'text-cream/45'}`}>{stepLabel[st]}</span>
+                    <span className={`block h-1 rounded-full ${i <= idx ? 'bg-clay' : 'bg-paper/15'}`} />
+                    <span className={`mt-2 block text-[11px] ${i <= idx ? 'text-paper' : 'text-paper/45'}`}>{stepLabel[st]}</span>
                   </li>
                 ))}
               </ol>

@@ -4,6 +4,7 @@ import { Mark } from '../components/Logo'
 import { useStore } from '../store'
 import { checkInRewards } from '../data'
 import TopBar from '../components/TopBar'
+import { CountUp } from '../lib/useCountUp'
 
 const tabs = ['ภารกิจ', 'แลกแต้ม', 'คูปองของฉัน'] as const
 
@@ -30,27 +31,27 @@ export default function Rewards() {
       <TopBar title="สะสมแต้ม" subtitle="ยิ่งดื่ม ยิ่งได้" />
 
       {/* บัตรสะสมแบบกระดาษ */}
-      <section className="relative mx-6 overflow-hidden rounded-3xl bg-espresso p-6 text-cream">
+      <section className="relative mx-6 overflow-hidden rounded-3xl bg-roast p-6 text-paper">
         <div className="flex items-start justify-between">
           <div>
             <p className="serif text-2xl font-semibold">Mellow <i className="font-normal">Card</i></p>
-            <p className="mt-1 text-xs text-cream/50">ครบ 10 ดวง แลกฟรี 1 แก้ว</p>
+            <p className="mt-1 text-xs text-paper/50">ครบ 10 ดวง แลกฟรี 1 แก้ว</p>
           </div>
           <Mark tone="paper" className="h-9 w-9" />
         </div>
         <div className="mt-6 grid grid-cols-5 gap-2.5">
           {Array.from({ length: 10 }).map((_, i) => (
-            <span key={i} className={`grid aspect-square place-items-center rounded-full ${i < state.stamps ? 'bg-clay' : 'border border-dashed border-cream/25'}`}>
-              {i < state.stamps ? <Bean /> : i === 9 ? <Gift size={16} strokeWidth={1.6} className="text-cream/40" /> : <span className="text-[11px] text-cream/30 num">{i + 1}</span>}
+            <span key={i} style={{ animationDelay: `${i * 40}ms` }} className={`grid aspect-square animate-rise place-items-center rounded-full ${i < state.stamps ? 'bg-clay' : 'border border-dashed border-paper/25'}`}>
+              {i < state.stamps ? <Bean /> : i === 9 ? <Gift size={16} strokeWidth={1.6} className="text-paper/40" /> : <span className="text-[11px] text-paper/30 num">{i + 1}</span>}
             </span>
           ))}
         </div>
-        <div className="mt-6 flex items-end justify-between border-t border-cream/15 pt-4">
+        <div className="mt-6 flex items-end justify-between border-t border-paper/15 pt-4">
           <div>
-            <p className="text-xs text-cream/50">แต้มสะสม</p>
-            <p className="serif text-4xl leading-none num">{state.points}</p>
+            <p className="text-xs text-paper/50">แต้มสะสม</p>
+            <p className="serif text-4xl leading-none num"><CountUp value={state.points} /></p>
           </div>
-          <p className="text-sm text-cream/70 num">{state.stamps}/10 ดวง</p>
+          <p className="text-sm text-paper/70 num">{state.stamps}/10 ดวง</p>
         </div>
       </section>
 

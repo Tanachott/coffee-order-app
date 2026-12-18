@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { useMenu } from '../menu'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
-import type { Product } from '../data'
+import { beanFor, type Product } from '../data'
 
 export default function Menu() {
   const { state, setMode, setBranch, branch, cartCount, notify } = useStore()
@@ -36,7 +36,7 @@ export default function Menu() {
           <h1 className="serif text-[34px] font-semibold leading-none tracking-tight">เมนู</h1>
           <button onClick={() => nav('/cart')} aria-label="ตะกร้า" className="relative grid h-11 w-11 place-items-center rounded-full border border-espresso/15">
             <ShoppingBag size={19} strokeWidth={1.7} />
-            {cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-[11px] text-white num">{cartCount}</span>}
+            {cartCount > 0 && <span key={cartCount} className="absolute -right-1 -top-1 grid h-5 min-w-5 animate-bump place-items-center rounded-full bg-clay px-1 text-[11px] text-paper num">{cartCount}</span>}
           </button>
         </div>
 
@@ -108,9 +108,9 @@ export default function Menu() {
               <span className="text-xs text-espresso-soft num">{items.length} รายการ</span>
             </div>
             <ul>
-              {items.map((p) => (
-                <li key={p.id} onClick={() => open(p)}
-                  className={`flex cursor-pointer items-center gap-4 border-b border-espresso/10 py-4 ${p.soldOut ? 'opacity-45' : ''}`}>
+              {items.map((p, i) => (
+                <li key={p.id} onClick={() => open(p)} style={{ animationDelay: `${Math.min(i, 6) * 45}ms` }}
+                  className={`flex animate-rise cursor-pointer items-center gap-4 border-b border-espresso/10 py-4 ${p.soldOut ? '[&>*]:opacity-45' : ''}`}>
                   <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-2xl bg-cream-deep">
                     <Drink product={p} className={`h-16 w-16 ${p.soldOut ? 'grayscale' : ''}`} />
                   </span>
@@ -122,7 +122,10 @@ export default function Menu() {
                         : p.badge && <span className="shrink-0 text-[11px] font-medium text-clay">{p.badge}</span>}
                     </p>
                     <p className="mt-0.5 line-clamp-1 text-[13px] text-espresso-soft">{p.desc}</p>
-                    <p className="mt-1.5 text-[15px] num">฿{p.price}</p>
+                    <p className="mt-1.5 flex items-baseline gap-2">
+                      <span className="text-[15px] num">฿{p.price}</span>
+                      {beanFor(p) && <span className="truncate text-xs text-clay-dark">{beanFor(p)!.notes.slice(0, 2).join(' · ')}</span>}
+                    </p>
                   </div>
                   <button aria-label={`เลือก ${p.name}`} disabled={p.soldOut} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-espresso/20 transition active:scale-90 active:bg-espresso active:text-cream disabled:opacity-30">

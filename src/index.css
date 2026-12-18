@@ -2,9 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --c-white: 251 248 242;
+  --c-cream: 242 236 226;
+  --c-cream-deep: 231 223 209;
+  --c-espresso: 31 27 22;
+  --c-espresso-soft: 111 102 91;
+  --c-clay: 191 90 48;
+  --c-clay-dark: 155 68 35;
+  --c-clay-soft: 241 223 211;
+  --c-sage: 86 112 79;
+  --c-sage-soft: 223 230 217;
+  --c-sand: 216 206 190;
+  --c-roast: 31 27 22;
+  --page: 228 220 205;
+  color-scheme: light;
+}
+.dark {
+  --c-white: 34 28 23;
+  --c-cream: 21 17 14;
+  --c-cream-deep: 42 35 29;
+  --c-espresso: 239 230 216;
+  --c-espresso-soft: 168 155 139;
+  --c-clay: 210 106 61;
+  --c-clay-dark: 232 154 116;
+  --c-clay-soft: 58 36 24;
+  --c-sage: 147 176 137;
+  --c-sage-soft: 31 42 29;
+  --c-sand: 59 50 42;
+  --c-roast: 43 35 28;
+  --page: 8 6 5;
+  color-scheme: dark;
+}
+
 html, body, #root { height: 100%; }
 body {
-  @apply bg-[#e4dccd] text-espresso antialiased;
+  @apply text-espresso antialiased;
+  background: rgb(var(--page));
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'tnum' 0;
 }
@@ -21,7 +55,14 @@ body {
   .num { font-variant-numeric: tabular-nums; }
   /* พื้นกระดาษมีเกรนจางๆ */
   .paper {
-    background-color: theme('colors.cream.DEFAULT');
+    background-color: rgb(var(--c-cream));
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+}
+
+/* กดแล้วยุบเล็กน้อย */
+.press { @apply transition-transform duration-150 active:scale-[.97]; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

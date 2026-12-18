@@ -5,7 +5,8 @@ import { useStore } from '../store'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
 import { Mark, Wordmark } from '../components/Logo'
-import type { Product } from '../data'
+import { beanFor, seasonalPick, seasonNow, type Product } from '../data'
+import { CountUp } from '../lib/useCountUp'
 import { DEMO } from '../config'
 import { useMenu } from '../menu'
 
@@ -22,7 +23,9 @@ export default function Home() {
   const nav = useNavigate()
   const [selected, setSelected] = useState<Product | null>(null)
   const available = visibleProducts.filter((p) => !p.soldOut)
-  const hero = available.find((p) => p.category === 'signature' && p.badge) ?? available.find((p) => p.category === 'signature') ?? available[0]
+  const hero = seasonalPick(available)
+  const season = seasonNow()
+  const heroBean = hero ? beanFor(hero) : null
   const picks = available.filter((p) => p.id !== hero?.id && (p.category === 'signature' || p.badge)).concat(available.filter((p) => p.category === 'coffee')).filter((p, i, a) => a.indexOf(p) === i).slice(0, 8)
   const name = state.userName === 'คุณลูกค้า' ? '' : state.userName
   const left = 10 - state.stamps
@@ -32,47 +35,60 @@ export default function Home() {
   return (
     <div className="pb-6">
       {DEMO.enabled && window.self === window.top && (
-        <button onClick={() => nav('/admin')} className="flex w-full items-center justify-center gap-1 bg-espresso px-4 py-2 text-xs text-cream/80">
-          เว็บตัวอย่าง · <span className="text-cream underline underline-offset-2">ลองเข้าหลังร้าน</span> <ArrowUpRight size={12} />
+        <button onClick={() => nav('/admin')} className="flex w-full items-center justify-center gap-1 bg-roast px-4 py-2 text-xs text-paper/80">
+          เว็บตัวอย่าง · <span className="text-paper underline underline-offset-2">ลองเข้าหลังร้าน</span> <ArrowUpRight size={12} />
         </button>
       )}
 
-      <header className="flex items-center justify-between px-6 pt-6">
-        <div className="flex items-center gap-2.5">
-          <Mark className="h-8 w-8" />
-          <Wordmark className="text-[21px]" />
+      {/* ภาพหลักเต็มจอ: เมนูประจำฤดู */}
+      <section className="relative overflow-hidden bg-roast pb-8 text-paper">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute left-1/2 top-[46%] h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-paper/[.06]" />
+          <div className="absolute left-1/2 top-[46%] h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-paper/[.08]" />
+          <div className="absolute left-1/2 top-[46%] h-[290px] w-[290px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-clay/20 blur-3xl" />
         </div>
-        <button onClick={() => nav('/rewards')} className="rounded-full border border-espresso/15 px-3 py-1.5 text-xs num">
-          {state.points} แต้ม
-        </button>
-      </header>
+        <header className="relative flex items-center justify-between px-6 pt-6">
+          <div className="flex items-center gap-2.5">
+            <Mark tone="paper" className="h-8 w-8" />
+            <Wordmark className="text-[20px]" />
+          </div>
+          <button onClick={() => nav('/rewards')} className="press rounded-full border border-paper/20 px-3 py-1.5 text-xs num">
+            <CountUp value={state.points} /> แต้ม
+          </button>
+        </header>
+        <p className="relative mt-6 px-6 text-sm text-paper/65">
+          {greeting()}{name ? `, ${name}` : ''}
+        </p>
 
-      <section className="px-6 pt-8">
-        <p className="eyebrow">{branch?.name ?? 'Mellow Roast'} · {branch?.isOpen ? `เปิด ${branch.hours}` : 'ปิดรับออเดอร์'}</p>
-        <h1 className="serif mt-2 text-[38px] font-semibold leading-[1.08] tracking-tight">
-          {greeting()}{name ? ',' : ''}
-          {name && <><br /><i className="font-normal text-clay">{name}</i></>}
-        </h1>
+        {hero && (
+          <button onClick={() => setSelected(hero)} className="relative block w-full text-left">
+            <div className="grid place-items-center pt-2">
+              <Drink product={hero} className="h-[260px] w-[260px] animate-float drop-shadow-[0_30px_40px_rgba(0,0,0,.45)]" />
+            </div>
+            <div className="px-6">
+              <p className="text-xs text-clay-dark dark:text-clay">
+                <span className="text-paper/55">ประจำ{season.name} · </span>{season.line}
+              </p>
+              <h1 className="serif mt-2 text-[40px] leading-[1.02] tracking-tight">{hero.name}</h1>
+              <p className="mt-2 max-w-[85%] text-sm leading-relaxed text-paper/70">{hero.desc}</p>
+              {heroBean && (
+                <p className="mt-3 flex flex-wrap gap-1.5">
+                  {heroBean.notes.map((n) => <span key={n} className="rounded-full border border-paper/20 px-2.5 py-0.5 text-[11px] text-paper/80">{n}</span>)}
+                </p>
+              )}
+              <div className="mt-6 flex items-center justify-between">
+                <span className="serif text-3xl num">฿{hero.price}</span>
+                <span className="press flex items-center gap-2 rounded-full bg-paper px-5 py-3 text-sm font-medium text-roast">สั่งแก้วนี้ <ArrowRight size={16} /></span>
+              </div>
+            </div>
+          </button>
+        )}
       </section>
 
-      {/* แก้วเด่นประจำสัปดาห์ */}
-      {hero && (
-        <button onClick={() => setSelected(hero)} className="relative mx-6 mt-7 block w-[calc(100%-48px)] overflow-hidden rounded-3xl bg-espresso p-6 text-left text-cream">
-          <Drink product={hero} className="absolute -right-16 -top-10 h-60 w-60" />
-          <div className="relative max-w-[52%]">
-            <p className="text-xs text-cream/60">ซิกเนเจอร์ของร้าน</p>
-            <p className="serif mt-3 text-[30px] font-semibold leading-[1.05]">{hero.name}</p>
-            <p className="mt-2 text-sm leading-relaxed text-cream/70">{hero.desc}</p>
-          </div>
-          <div className="relative mt-8 flex items-center justify-between border-t border-cream/15 pt-4">
-            <span className="serif text-2xl num">฿{hero.price}</span>
-            <span className="flex items-center gap-1.5 text-sm">สั่งแก้วนี้ <ArrowRight size={16} /></span>
-          </div>
-        </button>
-      )}
+      <p className="eyebrow px-6 pt-6">{branch?.name ?? 'Mellow Roast'} · {branch?.isOpen ? `เปิด ${branch.hours}` : 'ปิดรับออเดอร์'}</p>
 
       {/* วิธีรับ */}
-      <section className="mx-6 mt-4 grid grid-cols-2 overflow-hidden rounded-3xl border border-espresso/10 bg-white">
+      <section className="mx-6 mt-3 grid animate-rise grid-cols-2 overflow-hidden rounded-3xl border border-espresso/10 bg-white">
         <ModeCell Icon={Store} title="รับที่ร้าน" sub="พร้อมใน ~10 นาที" onClick={() => go('pickup')} />
         <ModeCell
           Icon={Bike}
@@ -107,7 +123,7 @@ export default function Home() {
         </div>
         <div className="mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 no-scrollbar">
           {picks.map((p) => (
-            <button key={p.id} onClick={() => setSelected(p)} className="w-[148px] shrink-0 snap-start text-left">
+            <button key={p.id} onClick={() => setSelected(p)} className="press w-[148px] shrink-0 snap-start text-left">
               <span className="grid aspect-square place-items-center rounded-2xl bg-cream-deep">
                 <Drink product={p} className="h-[104px] w-[104px]" />
               </span>

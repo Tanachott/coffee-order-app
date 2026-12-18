@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowUpRight, ChevronRight, CircleHelp, FileText, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
+  ArrowUpRight, ChevronRight, Moon, CircleHelp, FileText, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
   type LucideIcon,
 } from 'lucide-react'
 import { useStore } from '../store'
 import { SHOP_NAME } from '../data'
 import TopBar from '../components/TopBar'
+import { CountUp } from '../lib/useCountUp'
+import { useTheme, type ThemePref } from '../lib/theme'
 
 type Item = { label: string; Icon: LucideIcon; tone: string; to?: string }
 const groups: { title: string; items: Item[] }[] = [
@@ -41,6 +43,7 @@ export default function Account() {
   const nav = useNavigate()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(state.userName)
+  const theme = useTheme()
   const initials = state.userName.replace(/^คุณ/, '').trim().slice(0, 1) || '☕'
 
   return (
@@ -68,18 +71,28 @@ export default function Account() {
       </section>
 
       {/* วอลเล็ต */}
-      <section className="mx-6 mt-6 rounded-3xl bg-espresso p-6 text-cream">
+      <section className="mx-6 mt-6 rounded-3xl bg-roast p-6 text-paper">
         <div className="flex items-start justify-between">
-          <p className="text-[11px] uppercase tracking-caps text-cream/55">Mellow Wallet</p>
-          <span className="serif text-sm italic text-cream/60">Mellow Roast</span>
+          <p className="text-[11px] uppercase tracking-caps text-paper/55">Mellow Wallet</p>
+          <span className="serif text-sm italic text-paper/60">Mellow Roast</span>
         </div>
-        <p className="serif mt-4 text-[40px] leading-none num">฿{state.balance.toFixed(2)}</p>
-        <div className="mt-6 flex items-center justify-between border-t border-cream/15 pt-4">
-          <p className="text-sm text-cream/70 num">{state.points} แต้ม · {state.stamps}/10 ดวง</p>
+        <p className="serif mt-4 text-[40px] leading-none num"><CountUp value={state.balance} decimals={2} prefix="฿" /></p>
+        <div className="mt-6 flex items-center justify-between border-t border-paper/15 pt-4">
+          <p className="text-sm text-paper/70 num">{state.points} แต้ม · {state.stamps}/10 ดวง</p>
           <button onClick={() => { topUp(100); notify('เติมเงิน 100 บาทแล้ว (ตัวอย่าง)') }}
-            className="flex items-center gap-1 rounded-full bg-cream px-4 py-2 text-sm font-medium text-espresso">
+            className="flex items-center gap-1 rounded-full bg-paper px-4 py-2 text-sm font-medium text-roast">
             <Plus size={15} /> เติมเงิน
           </button>
+        </div>
+      </section>
+
+      {/* ธีม */}
+      <section className="mx-6 mt-8">
+        <h2 className="eyebrow mb-3 flex items-center gap-1.5 text-espresso"><Moon size={14} /> ธีมของแอป</h2>
+        <div className="grid grid-cols-3 rounded-full border border-espresso/15 p-1 text-sm">
+          {([['light', 'สว่าง'], ['dark', 'มืด'], ['system', 'ตามเครื่อง']] as [ThemePref, string][]).map(([k, label]) => (
+            <button key={k} onClick={() => theme.setPref(k)} className={`rounded-full py-2 transition ${theme.pref === k ? 'bg-espresso text-cream' : 'text-espresso-soft'}`}>{label}</button>
+          ))}
         </div>
       </section>
 

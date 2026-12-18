@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
 import Home from './pages/Home'
@@ -14,6 +15,9 @@ import Showcase from './pages/Showcase'
 
 export default function App() {
   const { pathname } = useLocation()
+  const main = useRef<HTMLElement>(null)
+  // เปลี่ยนหน้า → กลับไปบนสุด
+  useEffect(() => { main.current?.scrollTo({ top: 0 }) }, [pathname])
   // หน้าผู้จัดการ: จอกว้าง ไม่มีแถบเมนูลูกค้า
   if (pathname.startsWith('/admin')) return <AdminApp />
   if (pathname === '/showcase') return <div className="h-full overflow-y-auto"><Showcase /></div>
@@ -21,7 +25,8 @@ export default function App() {
   return (
     // กรอบมือถือ: บนจอใหญ่จะแสดงกว้างสุด 480px ตรงกลาง
     <div className="paper relative mx-auto h-full max-w-[480px] overflow-hidden shadow-lift">
-      <main className="h-full overflow-y-auto pb-24 no-scrollbar">
+      <main ref={main} className="h-full overflow-y-auto pb-24 no-scrollbar">
+        <div key={pathname} className="animate-page-in">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />
@@ -32,6 +37,7 @@ export default function App() {
           <Route path="/order/:id" element={<OrderStatus />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </div>
       </main>
       <CartBar />
       <BottomNav />

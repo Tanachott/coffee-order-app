@@ -7,6 +7,9 @@ import '@fontsource/ibm-plex-sans-thai/600.css'
 import '@fontsource/ibm-plex-sans-thai/700.css'
 import './index.css'
 import App from './App'
+import { applyTheme } from './lib/theme'
+
+applyTheme()
 import { StoreProvider } from './store'
 import { MenuProvider } from './menu'
 

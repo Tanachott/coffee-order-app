@@ -4,6 +4,8 @@ import { useStore } from '../store'
 import { useMenu } from '../menu'
 import { iceOptions, sweetnessLevels, type Product } from '../data'
 import Drink from './Drink'
+import { CountUp } from '../lib/useCountUp'
+import { beanFor } from '../data'
 
 // แผ่นเลือกรายละเอียดเมนู (เลื่อนขึ้นจากด้านล่าง)
 export default function ProductSheet({ product, onClose }: { product: Product | null; onClose: () => void }) {
@@ -31,6 +33,7 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
   const showSweet = p.hasSweetness
   const showIce = p.hasIce && !p.hot
   const tops = toppingsFor(p)
+  const bean = beanFor(p)
   const total = unitPrice(p.id, picked) * qty
 
   const toggle = (id: string) => setPicked((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]))
@@ -48,12 +51,12 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
 
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[480px] flex-col justify-end">
-      <button aria-label="ปิด" onClick={onClose} className="absolute inset-0 bg-espresso/55 backdrop-blur-[2px]" />
-      <div className="paper relative flex max-h-[92%] flex-col overflow-hidden rounded-t-3xl">
+      <button aria-label="ปิด" onClick={onClose} className="absolute inset-0 bg-black/55 backdrop-blur-[2px] animate-fade-in" />
+      <div className="paper relative flex max-h-[92%] animate-sheet-in flex-col overflow-hidden rounded-t-3xl">
         <div className="overflow-y-auto pb-4 no-scrollbar">
           {/* ภาพใหญ่ */}
           <div className="relative grid h-60 place-items-center bg-cream-deep">
-            <Drink product={p} className="h-48 w-48" />
+            <Drink product={p} className="h-48 w-48 animate-float" />
             <button onClick={onClose} aria-label="ปิด" className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-cream/90">
               <X size={18} />
             </button>
@@ -68,6 +71,28 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
               </div>
               <p className="serif mt-1 shrink-0 text-2xl num">฿{p.price}</p>
             </div>
+
+            {bean && (
+              <section className="mt-6 rounded-2xl border border-espresso/10 bg-white p-4">
+                <p className="eyebrow text-espresso">{bean.kind === 'tea' ? 'เกี่ยวกับใบชา' : 'เกี่ยวกับเมล็ด'}</p>
+                <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-espresso-soft">แหล่งปลูก</dt><dd>{bean.origin}</dd>
+                  {bean.process && <><dt className="text-espresso-soft">{bean.kind === 'tea' ? 'การผลิต' : 'โพรเซส'}</dt><dd>{bean.process}</dd></>}
+                  <dt className="text-espresso-soft">{bean.kind === 'tea' ? 'เกรด' : 'ระดับคั่ว'}</dt>
+                  <dd className="flex items-center gap-2.5">
+                    {bean.roast && (
+                      <span className="flex gap-1" aria-hidden>
+                        {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-1.5 w-4 rounded-full ${n <= bean.roast! ? 'bg-clay' : 'bg-espresso/15'}`} />)}
+                      </span>
+                    )}
+                    {bean.level}
+                  </dd>
+                </dl>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {bean.notes.map((n) => <span key={n} className="rounded-full border border-espresso/15 px-3 py-1 text-xs">{n}</span>)}
+                </div>
+              </section>
+            )}
 
             {showSweet && (
               <Group title="ความหวาน">
@@ -130,9 +155,9 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
             <span className="w-5 text-center font-medium num">{qty}</span>
             <button aria-label="เพิ่มจำนวน" onClick={() => setQty((q) => Math.min(20, q + 1))} className="grid h-11 w-11 place-items-center"><Plus size={17} /></button>
           </div>
-          <button onClick={add} className="flex h-12 flex-1 items-center justify-between rounded-full bg-espresso px-6 font-medium text-cream">
+          <button onClick={add} className="press flex h-12 flex-1 items-center justify-between rounded-full bg-espresso px-6 font-medium text-cream">
             <span>ใส่ตะกร้า</span>
-            <span className="num">฿{total}</span>
+            <span className="num"><CountUp value={total} prefix="฿" /></span>
           </button>
         </div>
       </div>

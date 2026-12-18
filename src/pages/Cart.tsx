@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { deliveryFeeFor, paymentHint, paymentLabel, type PaymentMethod } from '../data'
 import TopBar from '../components/TopBar'
 import Drink from '../components/Drink'
+import { CountUp } from '../lib/useCountUp'
 
 export default function Cart() {
   const { state, changeQty, cartTotal, placeOrder, notify, setContact, branch, setPayment } = useStore()
@@ -122,12 +123,12 @@ export default function Cart() {
             {discount > 0 && <div className="flex justify-between text-sage"><dt>ส่วนลด {applied?.code}</dt><dd className="num">−฿{discount.toFixed(2)}</dd></div>}
             {state.mode === 'delivery' && <div className="flex justify-between"><dt className="text-espresso-soft">ค่าส่ง {fee === 0 && branch?.freeDeliveryMin ? '(ส่งฟรี)' : ''}</dt><dd className="num">฿{fee.toFixed(2)}</dd></div>}
             <div className="flex items-baseline justify-between border-t border-dashed border-espresso/20 pt-3">
-              <dt className="font-medium">ยอดชำระ</dt><dd className="serif text-[28px] leading-none num">฿{total.toFixed(2)}</dd>
+              <dt className="font-medium">ยอดชำระ</dt><dd className="serif text-[28px] leading-none num"><CountUp value={total} decimals={2} prefix="฿" /></dd>
             </div>
           </dl>
-          <button disabled={sending} onClick={submit} className="mt-5 flex h-14 w-full items-center justify-between rounded-full bg-espresso px-6 font-medium text-cream disabled:opacity-60">
+          <button disabled={sending} onClick={submit} className="press mt-5 flex h-14 w-full items-center justify-between rounded-full bg-espresso px-6 font-medium text-cream disabled:opacity-60">
             <span>{sending ? 'กำลังส่งออเดอร์...' : 'ยืนยันสั่งซื้อ'}</span>
-            <span className="flex items-center gap-2 num">฿{total.toFixed(0)} <ArrowRight size={18} /></span>
+            <span className="flex items-center gap-2 num"><CountUp value={total} prefix="฿" /> <ArrowRight size={18} /></span>
           </button>
         </div>
       )}

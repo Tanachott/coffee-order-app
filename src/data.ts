@@ -99,3 +99,44 @@ export const localProducts: Product[] = [
 ]
 
 export const localBanners: Banner[] = [{ code: 'MELLOW20', text: 'ใช้โค้ด MELLOW20 ลด 20% ทั้งตะกร้า', percent: 20 }]
+
+// ---------- ข้อมูลเมล็ด / ใบชา (แสดงในหน้าเมนู) ----------
+export type BeanInfo = {
+  kind: 'coffee' | 'tea'
+  origin: string
+  process?: string
+  roast?: number // 1 = คั่วอ่อน … 5 = คั่วเข้ม
+  level: string // คำอธิบายระดับคั่ว / เกรดชา
+  notes: string[] // โน้ตรสชาติ
+}
+const HOUSE: BeanInfo = {
+  kind: 'coffee', origin: 'ดอยช้าง เชียงราย 60% · ซิดาโม เอธิโอเปีย 40%', process: 'Washed',
+  roast: 3, level: 'คั่วกลาง', notes: ['คาราเมล', 'ช็อกโกแลตนม', 'อัลมอนด์'],
+}
+const beanByProduct: Record<string, BeanInfo> = {
+  p1: { ...HOUSE, roast: 4, level: 'คั่วกลางค่อนเข้ม', notes: ['ดาร์กช็อกโกแลต', 'น้ำตาลอ้อย', 'ครีมมี่'] },
+  p2: { ...HOUSE, notes: ['น้ำผึ้งดอกไม้', 'ข้าวโอ๊ตอบ', 'คาราเมล'] },
+  p3: { kind: 'coffee', origin: 'เยอร์กาเชฟ เอธิโอเปีย', process: 'Natural', roast: 2, level: 'คั่วอ่อน', notes: ['พีช', 'มะลิ', 'ชาดำ'] },
+  p4: { kind: 'coffee', origin: 'ดอยช้าง เชียงราย', process: 'Honey', roast: 3, level: 'คั่วกลาง', notes: ['ถั่วคั่ว', 'คาราเมล', 'ส้มอ่อนๆ'] },
+  p7: { kind: 'coffee', origin: 'ซิดาโม เอธิโอเปีย', process: 'Washed', roast: 2, level: 'คั่วอ่อนค่อนกลาง', notes: ['มะพร้าวอ่อน', 'ส้ม', 'ดอกไม้ขาว'] },
+  p10: { kind: 'tea', origin: 'อุจิ เกียวโต ญี่ปุ่น', process: 'บดหินแบบดั้งเดิม', level: 'เกรดพิธีชง', notes: ['อูมามิ', 'หญ้าสด', 'ถั่วขาว'] },
+  p11: { kind: 'tea', origin: 'ชาอัสสัม ไร่ในเชียงราย', process: 'หมักเต็มใบ', level: 'ชงเข้มแบบไทย', notes: ['วานิลลา', 'มอลต์', 'ดอกไม้แห้ง'] },
+}
+export function beanFor(p: Pick<Product, 'id' | 'category'>): BeanInfo | null {
+  return beanByProduct[p.id] ?? (p.category === 'coffee' || p.category === 'signature' ? HOUSE : null)
+}
+
+// ---------- เมนูประจำฤดู (ภาพหลักหน้าแรก) ----------
+export function seasonNow(d = new Date()) {
+  const m = d.getMonth() + 1
+  if (m >= 11 || m <= 2) return { key: 'cool' as const, name: 'ฤดูหนาว', en: 'Cool season', line: 'อุ่นๆ รับลมหนาวต้นปี' }
+  if (m <= 5) return { key: 'hot' as const, name: 'ฤดูร้อน', en: 'Hot season', line: 'เย็นชื่นใจ คลายร้อนกลางวัน' }
+  return { key: 'rain' as const, name: 'ฤดูฝน', en: 'Rainy season', line: 'แก้วโปรดสำหรับวันฝนพรำ' }
+}
+export function seasonalPick(products: Product[]): Product | undefined {
+  const s = seasonNow().key
+  const ok = products.filter((p) => p.active && !p.soldOut && p.category !== 'bakery')
+  if (s === 'cool') return ok.find((p) => p.hot && p.category === 'signature') ?? ok.find((p) => p.hot) ?? ok[0]
+  if (s === 'hot') return ok.find((p) => p.category === 'fruity') ?? ok.find((p) => !p.hot && p.category === 'tea') ?? ok[0]
+  return ok.find((p) => p.category === 'signature' && p.badge) ?? ok.find((p) => p.category === 'signature') ?? ok[0]
+}
