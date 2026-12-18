@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, Plus, Search, ShoppingBag, Tag, X } from 'lucide-react'
+import { ChevronDown, Plus, Search, ShoppingBag, X } from 'lucide-react'
 import { useStore } from '../store'
 import { useMenu } from '../menu'
 import Drink from '../components/Drink'
@@ -21,92 +21,119 @@ export default function Menu() {
     return products.filter((p) => (cat === 'all' || p.category === cat) && (!q || p.name.toLowerCase().includes(q)))
   }, [cat, query, products])
 
+  // ทั้งหมด → แบ่งเป็นหมวดแบบเมนูร้าน
+  const groups = useMemo(() => {
+    const cs = cat === 'all' ? categories : categories.filter((c) => c.id === cat)
+    return cs.map((c) => ({ c, items: list.filter((p) => p.category === c.id) })).filter((g) => g.items.length)
+  }, [cat, categories, list])
+
+  const open = (p: Product) => (p.soldOut ? notify(`${p.name} หมดชั่วคราว`) : setSelected(p))
+
   return (
     <div>
-      <div className="sticky top-0 z-20 bg-cream/95 px-6 pb-3 pt-7 backdrop-blur">
+      <div className="sticky top-0 z-20 border-b border-espresso/10 bg-cream/95 px-6 pt-6 backdrop-blur">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-semibold tracking-tight">เมนู</h1>
-          <button onClick={() => nav('/cart')} aria-label="ตะกร้า" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-espresso text-cream">
-            <ShoppingBag size={20} />
-            {cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-[11px]">{cartCount}</span>}
+          <h1 className="serif text-[34px] font-medium leading-none tracking-tight">เมนู</h1>
+          <button onClick={() => nav('/cart')} aria-label="ตะกร้า" className="relative grid h-11 w-11 place-items-center rounded-full border border-espresso/15">
+            <ShoppingBag size={19} strokeWidth={1.7} />
+            {cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-[11px] text-white num">{cartCount}</span>}
           </button>
         </div>
 
-        {/* สลับรับเอง/จัดส่ง + สาขา */}
-        <div className="mt-4 flex items-center gap-2">
-          <div className="flex rounded-2xl bg-cream-deep p-1 text-sm">
+        {/* รับเอง/จัดส่ง + สาขา */}
+        <div className="mt-4 flex items-center justify-between gap-3 text-sm">
+          <div className="flex rounded-full border border-espresso/15 p-0.5">
             {(['pickup', 'delivery'] as const).map((m) => (
-              <button key={m} disabled={!!branch && !branch[m]} onClick={() => setMode(m)} className={`rounded-xl px-3 py-1.5 disabled:opacity-40 ${state.mode === m ? 'bg-white font-medium shadow-sm' : 'text-espresso-soft'}`}>
-                {m === 'pickup' ? 'รับเอง' : 'จัดส่ง'}
+              <button key={m} disabled={!!branch && !branch[m]} onClick={() => setMode(m)}
+                className={`rounded-full px-3.5 py-1.5 transition disabled:opacity-35 ${state.mode === m ? 'bg-espresso text-cream' : 'text-espresso-soft'}`}>
+                {m === 'pickup' ? 'รับที่ร้าน' : 'จัดส่ง'}
               </button>
             ))}
           </div>
-          <button onClick={() => setPickStore((s) => !s)} className="flex min-w-0 items-center gap-1 text-sm text-espresso-soft">
-            <MapPin size={16} className="shrink-0 text-clay" />
-            <span className="truncate">{branch?.name ?? 'เลือกสาขา'}{branch && !branch.isOpen && ' (ปิดอยู่)'}</span>
+          <button onClick={() => setPickStore((s) => !s)} className="flex min-w-0 items-center gap-1 text-espresso">
+            <span className="truncate">{branch?.name ?? 'เลือกสาขา'}{branch && !branch.isOpen && ' · ปิด'}</span>
+            <ChevronDown size={16} className={`shrink-0 transition ${pickStore ? 'rotate-180' : ''}`} />
           </button>
         </div>
         {pickStore && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {branches.map((b) => (
-              <button key={b.id} disabled={!b.isOpen}
-                onClick={() => { setBranch(b.id); if (!b[state.mode]) setMode(b.pickup ? 'pickup' : 'delivery'); setPickStore(false) }}
-                className={`rounded-xl px-3 py-1.5 text-left text-sm disabled:opacity-50 ${b.id === branch?.id ? 'bg-espresso text-cream' : 'bg-white'}`}>
-                <span className="block">{b.name} {!b.isOpen && '· ปิด'}</span>
-                <span className="block text-[11px] opacity-70">{b.hours}{!b.delivery && ' · ไม่มีจัดส่ง'}</span>
-              </button>
+          <ul className="mt-3 overflow-hidden rounded-2xl border border-espresso/10 bg-white">
+            {branches.map((b, i) => (
+              <li key={b.id} className={i ? 'border-t border-espresso/10' : ''}>
+                <button disabled={!b.isOpen}
+                  onClick={() => { setBranch(b.id); if (!b[state.mode]) setMode(b.pickup ? 'pickup' : 'delivery'); setPickStore(false) }}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-sm disabled:opacity-40">
+                  <span>
+                    <span className="block font-medium">{b.name}</span>
+                    <span className="block text-xs text-espresso-soft">{b.isOpen ? b.hours : 'ปิดรับออเดอร์'}{!b.delivery && ' · ไม่มีจัดส่ง'}</span>
+                  </span>
+                  {b.id === branch?.id && <span className="h-2 w-2 rounded-full bg-clay" />}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
 
-        <label className="mt-3 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm">
-          <Search size={18} className="text-espresso-soft" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาเครื่องดื่ม..." className="flex-1 bg-transparent outline-none" />
-          {query && <button onClick={() => setQuery('')}><X size={16} /></button>}
+        <label className="mt-4 flex items-center gap-2 border-b border-espresso/15 pb-2">
+          <Search size={17} strokeWidth={1.7} className="text-espresso-soft" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาเครื่องดื่ม" className="flex-1 bg-transparent outline-none placeholder:text-espresso-soft/70" />
+          {query && <button onClick={() => setQuery('')} aria-label="ล้าง"><X size={16} /></button>}
         </label>
 
-        {/* หมวดหมู่เป็นชิปแนวนอน */}
-        <div className="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 no-scrollbar">
-          {[{ id: 'all', name: 'ทั้งหมด', emoji: '🍽️' }, ...categories].map((c) => (
+        {/* หมวด: แท็บตัวหนังสือ ขีดเส้นใต้ */}
+        <div className="-mx-6 mt-1 flex gap-5 overflow-x-auto px-6 no-scrollbar">
+          {[{ id: 'all', name: 'ทั้งหมด' }, ...categories].map((c) => (
             <button key={c.id} onClick={() => setCat(c.id)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${cat === c.id ? 'border-clay bg-clay text-white' : 'border-sand bg-white'}`}>
-              {c.emoji} {c.name}
+              className={`shrink-0 border-b-2 py-3 text-sm transition ${cat === c.id ? 'border-espresso font-medium text-espresso' : 'border-transparent text-espresso-soft'}`}>
+              {c.name}
             </button>
           ))}
         </div>
       </div>
 
-      {banners[0] && (
-        <div className="mx-6 mt-2 flex items-center gap-2 rounded-2xl border border-dashed border-clay/50 bg-clay-soft/60 px-4 py-3 text-sm">
-          <Tag size={16} className="shrink-0 text-clay" /> {banners[0].text}
-        </div>
+      {banners[0] && cat === 'all' && !query && (
+        <p className="mx-6 mt-5 flex items-center justify-between rounded-xl bg-clay-soft px-4 py-2.5 text-sm">
+          <span>ลด {banners[0].percent}% ทั้งตะกร้า</span>
+          <span className="font-semibold tracking-wide text-clay-dark">{banners[0].code}</span>
+        </p>
       )}
-      {loading && <p className="py-12 text-center text-espresso-soft">กำลังโหลดเมนู...</p>}
-      {error && <p className="mx-6 mt-4 rounded-2xl bg-clay-soft p-4 text-sm text-clay-dark">โหลดเมนูไม่สำเร็จ: {error}</p>}
+      {loading && <p className="py-16 text-center text-espresso-soft">กำลังโหลดเมนู...</p>}
+      {error && <p className="mx-6 mt-5 rounded-xl bg-clay-soft p-4 text-sm text-clay-dark">โหลดเมนูไม่สำเร็จ: {error}</p>}
+      {!loading && list.length === 0 && <p className="py-16 text-center text-espresso-soft">ไม่พบเมนูที่ค้นหา</p>}
 
-      {/* รายการสินค้าแบบแถวแนวนอน */}
-      <ul className={`mt-4 space-y-3 px-6 ${cartCount > 0 ? 'pb-20' : ''}`}>
-        {!loading && list.length === 0 && <p className="py-12 text-center text-espresso-soft">ไม่พบเมนูที่ค้นหา</p>}
-        {list.map((p) => (
-          <li key={p.id} onClick={() => (p.soldOut ? notify(`${p.name} หมดชั่วคราว`) : setSelected(p))} className={`flex cursor-pointer items-center gap-4 rounded-3xl bg-white p-3 shadow-soft transition active:scale-[.98] ${p.soldOut ? 'opacity-50 grayscale' : ''}`}>
-            <div className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-cream-deep">
-              <Drink product={p} className="h-16 w-16" />
+      <div className={`px-6 ${cartCount > 0 ? 'pb-20' : ''}`}>
+        {groups.map(({ c, items }) => (
+          <section key={c.id} className="mt-8">
+            <div className="flex items-baseline justify-between border-b border-espresso pb-2">
+              <h2 className="serif text-[22px] font-medium">{c.name}</h2>
+              <span className="text-xs text-espresso-soft num">{items.length} รายการ</span>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 font-medium">
-                <span className="truncate">{p.name}</span>
-                {p.soldOut ? <span className="shrink-0 rounded-md bg-espresso px-1.5 text-[11px] text-cream">หมด</span> : p.badge && <span className="shrink-0 rounded-md bg-sage-soft px-1.5 text-[11px] text-sage">{p.badge}</span>}
-              </p>
-              <p className="truncate text-xs text-espresso-soft">{p.desc}</p>
-              <p className="mt-1 font-semibold text-clay">฿{p.price}</p>
-            </div>
-            <button aria-label={`เลือก ${p.name}`} disabled={p.soldOut} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-espresso text-cream transition active:scale-90 disabled:bg-sand">
-              <Plus size={20} />
-            </button>
-          </li>
+            <ul>
+              {items.map((p) => (
+                <li key={p.id} onClick={() => open(p)}
+                  className={`flex cursor-pointer items-center gap-4 border-b border-espresso/10 py-4 ${p.soldOut ? 'opacity-45' : ''}`}>
+                  <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-2xl bg-cream-deep">
+                    <Drink product={p} className={`h-16 w-16 ${p.soldOut ? 'grayscale' : ''}`} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2">
+                      <span className="truncate font-medium">{p.name}</span>
+                      {p.soldOut
+                        ? <span className="shrink-0 text-xs font-medium text-espresso-soft">หมด</span>
+                        : p.badge && <span className="shrink-0 text-[11px] font-medium text-clay">{p.badge}</span>}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-espresso-soft">{p.desc}</p>
+                    <p className="mt-1.5 text-[15px] num">฿{p.price}</p>
+                  </div>
+                  <button aria-label={`เลือก ${p.name}`} disabled={p.soldOut} onClick={(e) => { e.stopPropagation(); setSelected(p) }}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-espresso/20 transition active:scale-90 active:bg-espresso active:text-cream disabled:opacity-30">
+                    <Plus size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
 
       <ProductSheet product={selected} onClose={() => setSelected(null)} />
     </div>

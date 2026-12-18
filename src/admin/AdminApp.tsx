@@ -3,7 +3,7 @@ import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'reac
 import { BarChart3, ClipboardList, Coffee, History, LayoutGrid, LogOut, Percent, Settings, Sparkles, Store, Users } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { SHOP_NAME } from '../data'
+import { Mark, Wordmark } from '../components/Logo'
 import { DEMO } from '../config'
 import { AdminCtx, type Role } from './AdminContext'
 import ReportsAdmin from './ReportsAdmin'
@@ -56,7 +56,7 @@ export default function AdminApp() {
     return (
       <Shell>
         <div className="mx-auto max-w-md p-8 text-center">
-          <h1 className="text-2xl font-semibold">ยังไม่ได้เชื่อมฐานข้อมูล</h1>
+          <h1 className="serif text-[28px] font-medium">ยังไม่ได้เชื่อมฐานข้อมูล</h1>
           <p className="mt-2 text-espresso-soft">ตั้งค่า Supabase ตามขั้นตอนใน README (หัวข้อ "ตั้งค่าระบบหลังร้าน") แล้ว deploy ใหม่ หน้านี้จะใช้งานได้</p>
           <Btn className="mt-6" onClick={() => nav('/')}>กลับหน้าร้าน</Btn>
         </div>
@@ -83,7 +83,7 @@ export default function AdminApp() {
     <AdminCtx.Provider value={{ isDemo, role }}>
     <Shell>
       {isDemo && (
-        <div className="bg-sage px-4 py-2 text-center text-sm text-white">
+        <div className="bg-espresso px-4 py-2 text-center text-sm text-cream/85">
           โหมดเดโม ({role === 'owner' ? 'เจ้าของร้าน' : 'พนักงาน'}) · ลองได้ทุกอย่าง ข้อมูลรีเซ็ตทุกต้นชั่วโมง · ลบข้อมูลไม่ได้ ·{' '}
           <button className="underline" onClick={async () => { await supabase!.auth.signInWithPassword({ email: role === 'owner' ? DEMO.staffEmail : DEMO.ownerEmail, password: DEMO.password }); nav('/admin') }}>
             สลับเป็น{role === 'owner' ? 'พนักงาน' : 'เจ้าของร้าน'}
@@ -92,7 +92,7 @@ export default function AdminApp() {
       )}
       <div className="mx-auto flex max-w-6xl flex-col md:flex-row">
         <nav className="sticky top-0 z-20 flex gap-1 overflow-x-auto bg-cream p-3 no-scrollbar md:h-screen md:w-52 md:flex-col md:p-4">
-          <p className="hidden px-3 pb-4 text-lg font-semibold md:block">{SHOP_NAME}<span className="block text-xs font-normal text-espresso-soft">ระบบหลังร้าน · {role === 'owner' ? 'เจ้าของร้าน' : 'พนักงาน'}</span></p>
+          <div className="hidden items-center gap-2.5 px-3 pb-5 md:flex"><Mark className="h-8 w-8" /><p><Wordmark className="block text-lg" /><span className="block text-xs text-espresso-soft">หลังร้าน · {role === 'owner' ? 'เจ้าของร้าน' : 'พนักงาน'}</span></p></div>
           {tabs.filter((t) => role === 'owner' || t.staff).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end}
               className={({ isActive }) => `flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm ${isActive ? 'bg-espresso text-cream' : 'hover:bg-cream-deep'}`}>
@@ -174,8 +174,8 @@ function Login() {
         setErr(error ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : null)
       }}
     >
-      <img src="./favicon.svg" alt="" className="h-12 w-12" />
-      <h1 className="text-2xl font-semibold">{signup ? 'สมัครบัญชีพนักงาน' : 'เข้าสู่ระบบหลังร้าน'}</h1>
+      <Mark className="h-12 w-12" />
+      <h1 className="serif text-[28px] font-medium">{signup ? 'สมัครบัญชีพนักงาน' : 'เข้าสู่ระบบหลังร้าน'}</h1>
       <Field label="อีเมล"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></Field>
       <Field label="รหัสผ่าน" hint={signup ? 'อย่างน้อย 6 ตัว' : undefined}><Input type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={signup ? 'new-password' : 'current-password'} /></Field>
       {err && <p className="text-sm text-red-700">{err}</p>}

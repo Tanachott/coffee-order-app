@@ -1,135 +1,151 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bike, Bell, ChevronRight, Store, Wallet, Sparkles, Stamp } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bike, Store } from 'lucide-react'
 import { useStore } from '../store'
 import Drink from '../components/Drink'
 import ProductSheet from '../components/ProductSheet'
+import { Mark, Wordmark } from '../components/Logo'
 import type { Product } from '../data'
-import { SHOP_NAME } from '../data'
 import { DEMO } from '../config'
 import { useMenu } from '../menu'
 
 function greeting() {
   const h = new Date().getHours()
-  if (h < 12) return 'อรุณสวัสดิ์'
+  if (h < 11) return 'อรุณสวัสดิ์'
   if (h < 17) return 'บ่ายนี้รับอะไรดี'
-  return 'เย็นนี้ผ่อนคลายกัน'
+  return 'เย็นนี้พักสักแก้ว'
 }
 
-const promos = [
-  { title: 'สะสม 10 แสตมป์ แลกฟรี 1 แก้ว', cta: 'ดูแต้ม', bg: 'bg-sage', text: 'text-white', to: '/rewards' },
-  { title: 'เช็คอินทุกวัน วันที่ 7 รับ 10 แต้ม', cta: 'เช็คอิน', bg: 'bg-espresso', text: 'text-cream', to: '/rewards' },
-]
-
 export default function Home() {
-  const { state, setMode, checkedInToday, branch } = useStore()
+  const { state, setMode, branch } = useStore()
   const { visibleProducts, banners } = useMenu()
   const nav = useNavigate()
   const [selected, setSelected] = useState<Product | null>(null)
-  const picks = visibleProducts.filter((p) => !p.soldOut && (p.category === 'signature' || p.badge)).slice(0, 8)
+  const available = visibleProducts.filter((p) => !p.soldOut)
+  const hero = available.find((p) => p.category === 'signature' && p.badge) ?? available.find((p) => p.category === 'signature') ?? available[0]
+  const picks = available.filter((p) => p.id !== hero?.id && (p.category === 'signature' || p.badge)).concat(available.filter((p) => p.category === 'coffee')).filter((p, i, a) => a.indexOf(p) === i).slice(0, 8)
+  const name = state.userName === 'คุณลูกค้า' ? '' : state.userName
+  const left = 10 - state.stamps
 
-  const go = (mode: 'pickup' | 'delivery') => {
-    setMode(mode)
-    nav('/menu')
-  }
+  const go = (mode: 'pickup' | 'delivery') => { setMode(mode); nav('/menu') }
 
   return (
-    <div className="pb-4">
+    <div className="pb-6">
       {DEMO.enabled && window.self === window.top && (
-        <button onClick={() => nav('/admin')} className="block w-full bg-espresso px-4 py-2 text-center text-xs text-cream">
-          นี่คือเว็บตัวอย่าง · <span className="underline">ลองเข้าหน้าผู้จัดการร้าน</span>
+        <button onClick={() => nav('/admin')} className="flex w-full items-center justify-center gap-1 bg-espresso px-4 py-2 text-xs text-cream/80">
+          เว็บตัวอย่าง · <span className="text-cream underline underline-offset-2">ลองเข้าหลังร้าน</span> <ArrowUpRight size={12} />
         </button>
       )}
-      {/* ส่วนหัว: โลโก้ + คำทักทาย */}
-      <header className="flex items-center justify-between px-6 pt-7">
-        <div className="flex items-center gap-2">
-          <img src="./favicon.svg" alt="" className="h-9 w-9" />
-          <span className="text-lg font-semibold">{SHOP_NAME}</span>
+
+      <header className="flex items-center justify-between px-6 pt-6">
+        <div className="flex items-center gap-2.5">
+          <Mark className="h-8 w-8" />
+          <Wordmark className="text-[21px]" />
         </div>
-        <button aria-label="การแจ้งเตือน" className="relative grid h-11 w-11 place-items-center rounded-2xl bg-white shadow-soft">
-          <Bell size={20} />
-          <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-clay" />
+        <button onClick={() => nav('/rewards')} className="rounded-full border border-espresso/15 px-3 py-1.5 text-xs num">
+          {state.points} แต้ม
         </button>
       </header>
-      <h1 className="px-6 pt-6 text-[28px] font-semibold leading-tight">
-        {greeting()},<br />
-        <span className="text-clay">{state.userName}</span>
-      </h1>
 
-      {/* การ์ดรวม ยอดเงิน/แต้ม/แสตมป์ ในใบเดียว */}
-      <section className="mx-6 mt-5 grid grid-cols-3 divide-x divide-cream-deep rounded-blob bg-white py-4 shadow-soft">
-        <Stat Icon={Wallet} label="วอลเล็ต" value={`฿${state.balance.toFixed(0)}`} onClick={() => nav('/account')} />
-        <Stat Icon={Sparkles} label="แต้ม" value={`${state.points}`} onClick={() => nav('/rewards')} dot={!checkedInToday} />
-        <Stat Icon={Stamp} label="แสตมป์" value={`${state.stamps}/10`} onClick={() => nav('/rewards')} />
+      <section className="px-6 pt-8">
+        <p className="eyebrow">{branch?.name ?? 'Mellow Roast'} · {branch?.isOpen ? `เปิด ${branch.hours}` : 'ปิดรับออเดอร์'}</p>
+        <h1 className="serif mt-2 text-[38px] font-medium leading-[1.08] tracking-tight">
+          {greeting()}{name ? ',' : ''}
+          {name && <><br /><i className="font-normal text-clay">{name}</i></>}
+        </h1>
       </section>
 
-      {/* วิธีรับสินค้า: การ์ดแนวนอน 2 ใบ */}
-      <section className="mt-6 space-y-3 px-6">
-        <h2 className="font-semibold">วันนี้รับแบบไหนดี?</h2>
-        <ModeCard Icon={Store} title="รับเองที่ร้าน" desc={`${branch?.name ?? ''} · พร้อมใน ~10 นาที`} tone="bg-sage-soft text-sage" onClick={() => go('pickup')} />
-        <ModeCard Icon={Bike} title="ส่งถึงบ้าน" desc={branch?.delivery ? (branch.freeDeliveryMin ? `ค่าส่ง ฿${branch.deliveryFee} · ครบ ฿${branch.freeDeliveryMin} ส่งฟรี` : `ค่าส่ง ฿${branch.deliveryFee}`) : "สาขานี้ไม่มีบริการจัดส่ง"} tone="bg-clay-soft text-clay" onClick={() => go('delivery')} />
+      {/* แก้วเด่นประจำสัปดาห์ */}
+      {hero && (
+        <button onClick={() => setSelected(hero)} className="relative mx-6 mt-7 block w-[calc(100%-48px)] overflow-hidden rounded-3xl bg-espresso p-6 text-left text-cream">
+          <Drink product={hero} className="absolute -right-16 -top-10 h-60 w-60" />
+          <div className="relative max-w-[52%]">
+            <p className="text-xs text-cream/60">ซิกเนเจอร์ของร้าน</p>
+            <p className="serif mt-3 text-[30px] font-medium leading-[1.05]">{hero.name}</p>
+            <p className="mt-2 text-sm leading-relaxed text-cream/70">{hero.desc}</p>
+          </div>
+          <div className="relative mt-8 flex items-center justify-between border-t border-cream/15 pt-4">
+            <span className="serif text-2xl num">฿{hero.price}</span>
+            <span className="flex items-center gap-1.5 text-sm">สั่งแก้วนี้ <ArrowRight size={16} /></span>
+          </div>
+        </button>
+      )}
+
+      {/* วิธีรับ */}
+      <section className="mx-6 mt-4 grid grid-cols-2 overflow-hidden rounded-3xl border border-espresso/10 bg-white">
+        <ModeCell Icon={Store} title="รับที่ร้าน" sub="พร้อมใน ~10 นาที" onClick={() => go('pickup')} />
+        <ModeCell
+          Icon={Bike}
+          title="จัดส่ง"
+          sub={branch?.delivery ? (branch.freeDeliveryMin ? `ครบ ฿${branch.freeDeliveryMin} ส่งฟรี` : `ค่าส่ง ฿${branch.deliveryFee}`) : 'สาขานี้ไม่มีจัดส่ง'}
+          onClick={() => go('delivery')}
+          border
+        />
       </section>
 
-      {/* โปรโมชัน: เลื่อนแนวนอน */}
-      <section className="mt-7">
-        <h2 className="px-6 font-semibold">โปรโมชัน</h2>
-        <div className="mt-3 flex snap-x gap-3 overflow-x-auto px-6 pb-2 no-scrollbar">
-          {[...banners.map((b) => ({ title: b.text, cta: 'ดูเมนู', bg: 'bg-clay', text: 'text-white', to: '/menu' })), ...promos].map((p) => (
-            <button
-              key={p.title}
-              onClick={() => nav(p.to ?? '/menu')}
-              className={`flex h-36 w-64 shrink-0 snap-start flex-col justify-between rounded-blob p-5 text-left ${p.bg} ${p.text}`}
-            >
-              <span className="text-lg font-medium leading-snug">{p.title}</span>
-              <span className="flex items-center gap-1 text-sm opacity-90">{p.cta} <ChevronRight size={16} /></span>
-            </button>
-          ))}
+      {/* คูปอง */}
+      {banners[0] && (
+        <button onClick={() => nav('/menu')} className="relative mx-6 mt-4 flex w-[calc(100%-48px)] items-stretch overflow-hidden rounded-2xl bg-clay-soft text-left">
+          <span className="flex flex-col justify-center border-r-2 border-dashed border-clay/30 px-5 py-4">
+            <span className="serif text-3xl font-medium leading-none text-clay-dark num">{banners[0].percent}%</span>
+            <span className="mt-1 text-[11px] uppercase tracking-caps text-clay-dark/70">off</span>
+          </span>
+          <span className="flex flex-1 flex-col justify-center px-4">
+            <span className="text-sm font-medium">ลดทั้งตะกร้า</span>
+            <span className="mt-0.5 text-xs text-espresso-soft">ใส่โค้ด <b className="font-semibold tracking-wide text-espresso">{banners[0].code}</b> ตอนชำระเงิน</span>
+          </span>
+          <span className="absolute -left-2 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-cream" />
+          <span className="absolute -right-2 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-cream" />
+        </button>
+      )}
+
+      {/* แนะนำ */}
+      <section className="mt-10">
+        <div className="flex items-baseline justify-between px-6">
+          <h2 className="serif text-2xl font-medium">แนะนำวันนี้</h2>
+          <button onClick={() => nav('/menu')} className="flex items-center gap-1 text-sm text-espresso-soft">ดูเมนูทั้งหมด <ArrowRight size={14} /></button>
         </div>
-      </section>
-
-      {/* เมนูแนะนำ */}
-      <section className="mt-6">
-        <div className="flex items-center justify-between px-6">
-          <h2 className="font-semibold">แนะนำสำหรับคุณ</h2>
-          <button onClick={() => nav('/menu')} className="text-sm text-clay">ดูทั้งหมด</button>
-        </div>
-        <div className="mt-3 flex gap-3 overflow-x-auto px-6 pb-2 no-scrollbar">
+        <div className="mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 no-scrollbar">
           {picks.map((p) => (
-            <button key={p.id} onClick={() => setSelected(p)} className="w-36 shrink-0 rounded-3xl bg-white p-3 text-left shadow-soft">
-              <div className="grid h-28 place-items-center rounded-2xl bg-cream-deep">
-                <Drink product={p} className="h-24 w-24" />
-              </div>
-              <p className="mt-2 truncate text-sm font-medium">{p.name}</p>
-              <p className="text-sm text-clay">฿{p.price}</p>
+            <button key={p.id} onClick={() => setSelected(p)} className="w-[148px] shrink-0 snap-start text-left">
+              <span className="grid aspect-square place-items-center rounded-2xl bg-cream-deep">
+                <Drink product={p} className="h-[104px] w-[104px]" />
+              </span>
+              <span className="mt-2.5 block truncate text-[15px] font-medium leading-tight">{p.name}</span>
+              <span className="mt-0.5 block text-sm text-espresso-soft num">฿{p.price}</span>
             </button>
           ))}
         </div>
       </section>
+
+      {/* บัตรสะสม */}
+      <button onClick={() => nav('/rewards')} className="mx-6 mt-10 block w-[calc(100%-48px)] rounded-3xl border border-espresso/10 bg-white p-5 text-left">
+        <div className="flex items-baseline justify-between">
+          <p className="serif text-xl font-medium">Mellow Card</p>
+          <p className="text-xs text-espresso-soft num">{state.stamps}/10</p>
+        </div>
+        <div className="mt-4 flex gap-1.5">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full ${i < state.stamps ? 'bg-clay' : 'bg-espresso/10'}`} />
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-espresso-soft">{left > 0 ? `อีก ${left} แก้ว รับฟรี 1 แก้ว` : 'ครบแล้ว! แลกแก้วฟรีได้เลย'}</p>
+      </button>
+
+      <p className="eyebrow mt-10 text-center">คั่วเองทุกสัปดาห์ · กรุงเทพฯ</p>
       <ProductSheet product={selected} onClose={() => setSelected(null)} />
     </div>
   )
 }
 
-function Stat({ Icon, label, value, onClick, dot }: { Icon: typeof Wallet; label: string; value: string; onClick: () => void; dot?: boolean }) {
+function ModeCell({ Icon, title, sub, onClick, border }: { Icon: typeof Store; title: string; sub: string; onClick: () => void; border?: boolean }) {
   return (
-    <button onClick={onClick} className="relative flex flex-col items-center gap-1">
-      <Icon size={20} className="text-clay" />
-      <span className="text-lg font-semibold">{value}</span>
-      <span className="text-xs text-espresso-soft">{label}</span>
-      {dot && <span className="absolute right-6 top-0 h-2 w-2 rounded-full bg-sage" />}
-    </button>
-  )
-}
-
-function ModeCard({ Icon, title, desc, tone, onClick }: { Icon: typeof Store; title: string; desc: string; tone: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="flex w-full items-center gap-4 rounded-3xl bg-white p-4 text-left shadow-soft transition active:scale-[.98]">
-      <span className={`grid h-14 w-14 place-items-center rounded-2xl ${tone}`}><Icon size={26} /></span>
-      <span className="flex-1">
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-sm text-espresso-soft">{desc}</span>
+    <button onClick={onClick} className={`flex flex-col items-start gap-3 p-4 text-left transition active:bg-cream ${border ? 'border-l border-espresso/10' : ''}`}>
+      <Icon size={22} strokeWidth={1.6} />
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="block text-xs text-espresso-soft">{sub}</span>
       </span>
-      <ChevronRight className="text-espresso-soft" />
     </button>
   )
 }

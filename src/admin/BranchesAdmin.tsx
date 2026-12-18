@@ -41,7 +41,7 @@ export default function BranchesAdmin() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">สาขา</h1>
+          <h1 className="serif text-[28px] font-medium">สาขา</h1>
           <p className="text-sm text-espresso-soft">ปิดสวิตช์ = ปิดรับออเดอร์ชั่วคราว ลูกค้าเลือกสาขานี้ไม่ได้</p>
         </div>
         {isOwner && <Btn tone="clay" onClick={() => setEdit({ b: { ...blank }, isNew: true })}>+ เพิ่มสาขา</Btn>}

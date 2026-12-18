@@ -3,6 +3,23 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { @apply bg-sand text-espresso antialiased; -webkit-tap-highlight-color: transparent; }
+body {
+  @apply bg-[#e4dccd] text-espresso antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'tnum' 0;
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+@layer components {
+  /* หัวข้อเล็กตัวพิมพ์ใหญ่ห่างๆ แบบสิ่งพิมพ์ */
+  .eyebrow { @apply text-xs font-medium text-espresso-soft; }
+  .serif { @apply font-display; font-variation-settings: 'SOFT' 50, 'WONK' 0; }
+  .hairline { @apply border-espresso/10; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* พื้นกระดาษมีเกรนจางๆ */
+  .paper {
+    background-color: theme('colors.cream.DEFAULT');
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}

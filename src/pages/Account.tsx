@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ChevronRight, CircleHelp, FileText, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
+  ArrowUpRight, ChevronRight, CircleHelp, FileText, Info, MessageSquareHeart, Pencil, Plus, Receipt, Settings, ShieldCheck, Sparkles, Ticket,
   type LucideIcon,
 } from 'lucide-react'
 import { useStore } from '../store'
@@ -44,63 +44,65 @@ export default function Account() {
   const initials = state.userName.replace(/^คุณ/, '').trim().slice(0, 1) || '☕'
 
   return (
-    <div>
-      <TopBar title="โปรไฟล์" />
+    <div className="pb-6">
+      <TopBar title="บัญชีของฉัน" subtitle="สมาชิก Mellow" />
 
       <section className="mx-6 flex items-center gap-4">
-        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-clay text-2xl font-semibold text-white">{initials}</span>
+        <span className="serif grid h-16 w-16 shrink-0 place-items-center rounded-full bg-cream-deep text-2xl">{initials}</span>
         <div className="min-w-0 flex-1">
           {editing ? (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setName(draft.trim() || state.userName); setEditing(false) }}>
-              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full rounded-xl bg-white px-3 py-1.5 outline-none" />
-              <button className="rounded-xl bg-espresso px-3 text-sm text-cream">บันทึก</button>
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} className="w-full border-b border-espresso bg-transparent py-1.5 outline-none" />
+              <button className="rounded-full bg-espresso px-4 text-sm text-cream">บันทึก</button>
             </form>
           ) : (
-            <p className="truncate text-xl font-semibold">{state.userName}</p>
+            <p className="serif truncate text-2xl">{state.userName}</p>
           )}
-          <p className="truncate text-sm text-espresso-soft">สมาชิกระดับ Bean · customer@example.com</p>
+          <p className="truncate text-sm text-espresso-soft">ระดับ Bean · {state.points} แต้ม</p>
         </div>
         {!editing && (
-          <button onClick={() => setEditing(true)} aria-label="แก้ไขชื่อ" className="grid h-10 w-10 place-items-center rounded-2xl bg-white shadow-soft">
-            <Pencil size={16} />
+          <button onClick={() => setEditing(true)} aria-label="แก้ไขชื่อ" className="grid h-10 w-10 place-items-center rounded-full border border-espresso/15">
+            <Pencil size={15} />
           </button>
         )}
       </section>
 
-      {/* วอลเล็ตแบบบัตร */}
-      <section className="relative mx-6 mt-6 overflow-hidden rounded-blob bg-gradient-to-br from-clay to-clay-dark p-5 text-white shadow-soft">
-        <span className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-white/10" />
-        <span className="absolute -right-4 -top-12 h-28 w-28 rounded-full bg-white/10" />
-        <p className="text-sm opacity-80">Mellow Wallet</p>
-        <p className="mt-1 text-3xl font-semibold">฿{state.balance.toFixed(2)}</p>
-        <div className="mt-5 flex items-center justify-between">
-          <p className="text-sm opacity-90">{state.points} แต้ม · {state.stamps}/10 แสตมป์</p>
+      {/* วอลเล็ต */}
+      <section className="mx-6 mt-6 rounded-3xl bg-espresso p-6 text-cream">
+        <div className="flex items-start justify-between">
+          <p className="text-[11px] uppercase tracking-caps text-cream/55">Mellow Wallet</p>
+          <span className="serif text-sm italic text-cream/60">Mellow Roast</span>
+        </div>
+        <p className="serif mt-4 text-[40px] leading-none num">฿{state.balance.toFixed(2)}</p>
+        <div className="mt-6 flex items-center justify-between border-t border-cream/15 pt-4">
+          <p className="text-sm text-cream/70 num">{state.points} แต้ม · {state.stamps}/10 ดวง</p>
           <button onClick={() => { topUp(100); notify('เติมเงิน 100 บาทแล้ว (ตัวอย่าง)') }}
-            className="flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-medium text-clay">
-            <Plus size={16} /> เติมเงิน
+            className="flex items-center gap-1 rounded-full bg-cream px-4 py-2 text-sm font-medium text-espresso">
+            <Plus size={15} /> เติมเงิน
           </button>
         </div>
       </section>
 
       {groups.map((g) => (
-        <section key={g.title} className="mx-6 mt-6">
-          <h2 className="mb-2 text-sm text-espresso-soft">{g.title}</h2>
-          <ul className="overflow-hidden rounded-3xl bg-white shadow-soft">
-            {g.items.map(({ label, Icon, tone, to }, i) => (
-              <li key={label} className={i > 0 ? 'border-t border-cream-deep' : ''}>
-                <button onClick={() => (to ? nav(to) : notify(`${label} (ตัวอย่าง)`))} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}><Icon size={18} /></span>
+        <section key={g.title} className="mx-6 mt-8">
+          <h2 className="eyebrow mb-1 text-espresso">{g.title}</h2>
+          <ul>
+            {g.items.map(({ label, Icon, to }) => (
+              <li key={label} className="border-b border-espresso/10">
+                <button onClick={() => (to ? nav(to) : notify(`${label} (ตัวอย่าง)`))} className="flex w-full items-center gap-3.5 py-3.5 text-left">
+                  <Icon size={19} strokeWidth={1.6} className="text-espresso-soft" />
                   <span className="flex-1">{label}</span>
-                  <ChevronRight size={18} className="text-espresso-soft" />
+                  <ChevronRight size={17} className="text-espresso-soft/70" />
                 </button>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <p className="py-6 text-center text-xs text-espresso-soft">
-        {SHOP_NAME} · <button onClick={() => nav('/admin')} className="underline">สำหรับผู้จัดการร้าน</button>
-      </p>
+      <button onClick={() => nav('/admin')} className="mx-auto mt-8 flex items-center gap-1 text-xs text-espresso-soft underline underline-offset-4">
+        สำหรับผู้จัดการร้าน <ArrowUpRight size={12} />
+      </button>
+      <p className="eyebrow mt-3 text-center">{SHOP_NAME} · คั่วเองทุกสัปดาห์</p>
     </div>
   )
 }

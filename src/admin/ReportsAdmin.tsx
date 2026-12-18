@@ -60,7 +60,7 @@ export default function ReportsAdmin() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">ยอดขาย</h1>
+          <h1 className="serif text-[28px] font-medium">ยอดขาย</h1>
           <p className="text-sm text-espresso-soft">ไม่นับออเดอร์ที่ยกเลิก · เวลาไทย</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

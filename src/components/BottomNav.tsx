@@ -1,39 +1,29 @@
 import { NavLink } from 'react-router-dom'
-import { Coffee, House, Sparkles, UserRound } from 'lucide-react'
-import { useStore } from '../store'
+import { Coffee, House, Stamp, UserRound } from 'lucide-react'
 
 const tabs = [
   { to: '/', label: 'หน้าแรก', Icon: House },
   { to: '/menu', label: 'เมนู', Icon: Coffee },
-  { to: '/rewards', label: 'สะสมแต้ม', Icon: Sparkles },
+  { to: '/rewards', label: 'สะสมแต้ม', Icon: Stamp },
   { to: '/account', label: 'ฉัน', Icon: UserRound },
 ]
 
-// แถบนำทางแบบลอย (floating pill) สีเอสเปรสโซ่
+// แถบล่างแบบเรียบ ชิดขอบ มีเส้นบางด้านบน
 export default function BottomNav() {
-  const { cartCount } = useStore()
   return (
-    <nav className="absolute inset-x-4 bottom-4 z-40 flex justify-between rounded-full bg-espresso p-1.5 shadow-soft">
+    <nav className="absolute inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-espresso/10 bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       {tabs.map(({ to, label, Icon }) => (
         <NavLink
           key={to}
           to={to}
           end={to === '/'}
-          className={({ isActive }) =>
-            `relative flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm transition-all ${
-              isActive ? 'bg-clay text-white' : 'text-cream/60'
-            }`
-          }
+          className={({ isActive }) => `flex flex-col items-center gap-1 pb-2.5 pt-3 text-[11px] transition ${isActive ? 'text-espresso' : 'text-espresso-soft/70'}`}
         >
           {({ isActive }) => (
             <>
-              <Icon size={20} strokeWidth={2} />
-              {isActive && <span className="font-medium">{label}</span>}
-              {to === '/menu' && cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-sage px-1 text-[11px] text-white">
-                  {cartCount}
-                </span>
-              )}
+              <Icon size={21} strokeWidth={isActive ? 2 : 1.6} />
+              <span className={isActive ? 'font-medium' : ''}>{label}</span>
+              <span className={`h-1 w-1 rounded-full ${isActive ? 'bg-clay' : 'bg-transparent'}`} />
             </>
           )}
         </NavLink>

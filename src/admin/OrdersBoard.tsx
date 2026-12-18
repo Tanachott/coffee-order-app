@@ -83,7 +83,7 @@ export default function OrdersBoard() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">ออเดอร์เข้า</h1>
+          <h1 className="serif text-[28px] font-medium">ออเดอร์เข้า</h1>
           <p className="text-sm text-espresso-soft">
             <span className={`mr-1 inline-block h-2 w-2 rounded-full ${live ? 'bg-sage' : 'bg-sand'}`} />
             {live ? 'อัปเดตสด' : 'กำลังเชื่อมต่อ...'} · 24 ชม.ล่าสุด {orders.length} ออเดอร์{isOwner && ` · ยอด ฿${todayTotal.toLocaleString()}`}

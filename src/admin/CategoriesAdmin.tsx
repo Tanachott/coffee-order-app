@@ -37,7 +37,7 @@ export default function CategoriesAdmin() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">หมวดหมู่</h1>
+        <h1 className="serif text-[28px] font-medium">หมวดหมู่</h1>
         <Btn tone="clay" onClick={() => setEdit({ c: { ...blank }, isNew: true })}>+ เพิ่มหมวด</Btn>
       </div>
       <p className="mt-1 text-sm text-espresso-soft">ท็อปปิ้งตั้งต้นของหมวดจะใช้กับทุกเมนูในหมวด ยกเว้นเมนูที่ตั้งท็อปปิ้งเอง</p>

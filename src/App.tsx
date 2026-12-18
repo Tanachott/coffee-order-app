@@ -20,8 +20,8 @@ export default function App() {
 
   return (
     // กรอบมือถือ: บนจอใหญ่จะแสดงกว้างสุด 480px ตรงกลาง
-    <div className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-cream shadow-2xl">
-      <main className="h-full overflow-y-auto pb-28 no-scrollbar">
+    <div className="paper relative mx-auto h-full max-w-[480px] overflow-hidden shadow-lift">
+      <main className="h-full overflow-y-auto pb-24 no-scrollbar">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />

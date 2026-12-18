@@ -1,19 +1,28 @@
 /** @type {import('tailwindcss').Config} */
-// ธีม "Mellow Roast": โทนครีม-น้ำตาลเอสเปรสโซ่-ส้มดินเผา-เขียวเสจ
+// ธีม "Mellow Roast" แบบโรงคั่วเล็กๆ: กระดาษอุ่น หมึกเข้ม สีส้มคั่วเป็นสีเน้นสีเดียว
+// ชื่อสีเดิม (cream / espresso / clay / sage / sand) คงไว้ ทั้งแอปและหลังร้านจึงเปลี่ยนตามกันหมด
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        cream: { DEFAULT: '#fbf6ee', deep: '#f3e9da' },
-        espresso: { DEFAULT: '#3b2a22', soft: '#6b5448' },
-        clay: { DEFAULT: '#d9714a', dark: '#b85a37', soft: '#fbe3d8' },
-        sage: { DEFAULT: '#7f9f80', soft: '#e3ece1' },
-        sand: '#e9dcc8',
+        white: '#fbf8f2',                                  // การ์ด (ขาวนวล ไม่ขาวจ้า)
+        cream: { DEFAULT: '#f2ece2', deep: '#e7dfd1' },    // กระดาษ / โอ๊ต
+        espresso: { DEFAULT: '#1f1b16', soft: '#6f665b' }, // หมึก
+        clay: { DEFAULT: '#bf5a30', dark: '#9b4423', soft: '#f1dfd3' }, // ส้มคั่ว (สีเน้น)
+        sage: { DEFAULT: '#56704f', soft: '#dfe6d9' },     // เขียวใบชา (สถานะสำเร็จ)
+        sand: '#d8cebe',                                   // เส้นบาง
       },
-      fontFamily: { sans: ['Prompt', 'system-ui', 'sans-serif'] },
-      boxShadow: { soft: '0 6px 20px -8px rgba(59, 42, 34, 0.25)' },
-      borderRadius: { blob: '28px' },
+      fontFamily: {
+        sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
+        display: ['"Fraunces Variable"', '"Noto Serif Thai"', 'Georgia', 'serif'],
+      },
+      boxShadow: {
+        soft: '0 0 0 1px rgba(31, 27, 22, 0.07), 0 1px 2px rgba(31, 27, 22, 0.04)',
+        lift: '0 18px 40px -18px rgba(31, 27, 22, 0.35)',
+      },
+      borderRadius: { blob: '18px', '3xl': '18px', '2xl': '14px', xl: '10px' },
+      letterSpacing: { caps: '0.14em' },
     },
   },
   plugins: [],
