@@ -15,7 +15,7 @@ export default function TopBar({ title, subtitle, right, back }: { title: string
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {subtitle && <p className="eyebrow mb-1.5">{subtitle}</p>}
-          <h1 className="serif text-[34px] font-medium leading-[1.1] tracking-tight">{title}</h1>
+          <h1 className="serif text-[34px] font-semibold leading-[1.1] tracking-tight">{title}</h1>
         </div>
         {right}
       </div>

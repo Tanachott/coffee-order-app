@@ -33,7 +33,7 @@ export default function Menu() {
     <div>
       <div className="sticky top-0 z-20 border-b border-espresso/10 bg-cream/95 px-6 pt-6 backdrop-blur">
         <div className="flex items-center justify-between">
-          <h1 className="serif text-[34px] font-medium leading-none tracking-tight">เมนู</h1>
+          <h1 className="serif text-[34px] font-semibold leading-none tracking-tight">เมนู</h1>
           <button onClick={() => nav('/cart')} aria-label="ตะกร้า" className="relative grid h-11 w-11 place-items-center rounded-full border border-espresso/15">
             <ShoppingBag size={19} strokeWidth={1.7} />
             {cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-[11px] text-white num">{cartCount}</span>}
@@ -104,7 +104,7 @@ export default function Menu() {
         {groups.map(({ c, items }) => (
           <section key={c.id} className="mt-8">
             <div className="flex items-baseline justify-between border-b border-espresso pb-2">
-              <h2 className="serif text-[22px] font-medium">{c.name}</h2>
+              <h2 className="serif text-[22px] font-semibold">{c.name}</h2>
               <span className="text-xs text-espresso-soft num">{items.length} รายการ</span>
             </div>
             <ul>

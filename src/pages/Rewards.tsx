@@ -33,7 +33,7 @@ export default function Rewards() {
       <section className="relative mx-6 overflow-hidden rounded-3xl bg-espresso p-6 text-cream">
         <div className="flex items-start justify-between">
           <div>
-            <p className="serif text-2xl font-medium">Mellow <i className="font-normal">Card</i></p>
+            <p className="serif text-2xl font-semibold">Mellow <i className="font-normal">Card</i></p>
             <p className="mt-1 text-xs text-cream/50">ครบ 10 ดวง แลกฟรี 1 แก้ว</p>
           </div>
           <Mark tone="paper" className="h-9 w-9" />
@@ -66,7 +66,7 @@ export default function Rewards() {
         <div className="px-6">
           <section className="mt-5 rounded-3xl bg-white p-5 shadow-soft">
             <div className="flex items-baseline justify-between">
-              <h2 className="serif text-xl font-medium">เช็คอิน 7 วัน</h2>
+              <h2 className="serif text-xl font-semibold">เช็คอิน 7 วัน</h2>
               <span className="text-xs text-espresso-soft">วันที่ 7 รับ {checkInRewards[6]} แต้ม</span>
             </div>
             <div className="mt-4 grid grid-cols-7 gap-1.5">

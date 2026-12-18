@@ -15,7 +15,7 @@ export default {
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
-        display: ['"Fraunces Variable"', '"Noto Serif Thai"', 'Georgia', 'serif'],
+        display: ['"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'], // ใช้ฟอนต์เดียวทั้งแอป
       },
       boxShadow: {
         soft: '0 0 0 1px rgba(31, 27, 22, 0.07), 0 1px 2px rgba(31, 27, 22, 0.04)',

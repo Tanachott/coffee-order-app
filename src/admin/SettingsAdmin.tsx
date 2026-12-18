@@ -32,7 +32,7 @@ export default function SettingsAdmin() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="serif text-[28px] font-medium">ตั้งค่าร้าน</h1>
+      <h1 className="serif text-[28px] font-semibold">ตั้งค่าร้าน</h1>
       <p className="text-sm text-espresso-soft">ลูกค้าที่เลือก "QR พร้อมเพย์" จะได้ QR ที่ใส่ยอดของออเดอร์ให้อัตโนมัติ แล้วแนบสลิปให้ระบบตรวจ</p>
       <Card className="mt-6 space-y-4">
         <Field label="เลขพร้อมเพย์" hint="(เบอร์มือถือ / เลขบัตรประชาชน / เลขผู้เสียภาษี)">

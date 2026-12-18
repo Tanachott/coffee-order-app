@@ -43,7 +43,7 @@ export default function OrderHistory() {
 
   return (
     <div>
-      <h1 className="serif text-[28px] font-medium">ประวัติออเดอร์</h1>
+      <h1 className="serif text-[28px] font-semibold">ประวัติออเดอร์</h1>
       <Card className="mt-4 flex flex-wrap items-center gap-2">
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-sand bg-white px-3">
           <Search size={16} className="text-espresso-soft" />

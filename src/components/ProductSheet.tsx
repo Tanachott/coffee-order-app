@@ -63,7 +63,7 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
           <div className="px-6">
             <div className="flex items-start justify-between gap-4 pt-5">
               <div>
-                <h2 className="serif text-[28px] font-medium leading-tight">{p.name}</h2>
+                <h2 className="serif text-[28px] font-semibold leading-tight">{p.name}</h2>
                 <p className="mt-1 text-sm text-espresso-soft">{p.desc}</p>
               </div>
               <p className="serif mt-1 shrink-0 text-2xl num">฿{p.price}</p>

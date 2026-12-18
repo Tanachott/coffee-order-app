@@ -48,7 +48,7 @@ export default function PromosAdmin() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="serif text-[28px] font-medium">โปรโมชัน / โค้ดส่วนลด</h1>
+        <h1 className="serif text-[28px] font-semibold">โปรโมชัน / โค้ดส่วนลด</h1>
         <Btn tone="clay" onClick={() => setEdit({ ...blank })}>+ เพิ่มโค้ด</Btn>
       </div>
       <p className="mt-1 text-sm text-espresso-soft">"โชว์แบนเนอร์" = แสดงข้อความโปรในหน้าแรกและหน้าเมนู · โค้ดที่ไม่โชว์ ลูกค้าต้องรู้โค้ดเองถึงจะใช้ได้</p>

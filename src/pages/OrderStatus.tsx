@@ -49,7 +49,7 @@ export default function OrderStatusPage() {
         <div className="space-y-4 px-6">
           <section className="rounded-3xl bg-espresso p-6 text-cream">
             <p className="text-xs text-cream/55">สถานะ</p>
-            <p className="serif mt-2 text-[32px] font-medium leading-none">{statusLabel[order.status]}</p>
+            <p className="serif mt-2 text-[32px] font-semibold leading-none">{statusLabel[order.status]}</p>
             <p className="mt-2 text-sm text-cream/70">
               {order.mode === 'pickup' ? `รับที่ ${order.store ?? ''}` : 'จัดส่งถึงที่อยู่'}
               {order.status === 'ready' && (order.mode === 'pickup' ? ' · มารับได้เลย' : ' · กำลังออกไปส่ง')}

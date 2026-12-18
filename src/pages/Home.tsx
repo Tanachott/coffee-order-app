@@ -49,7 +49,7 @@ export default function Home() {
 
       <section className="px-6 pt-8">
         <p className="eyebrow">{branch?.name ?? 'Mellow Roast'} · {branch?.isOpen ? `เปิด ${branch.hours}` : 'ปิดรับออเดอร์'}</p>
-        <h1 className="serif mt-2 text-[38px] font-medium leading-[1.08] tracking-tight">
+        <h1 className="serif mt-2 text-[38px] font-semibold leading-[1.08] tracking-tight">
           {greeting()}{name ? ',' : ''}
           {name && <><br /><i className="font-normal text-clay">{name}</i></>}
         </h1>
@@ -61,7 +61,7 @@ export default function Home() {
           <Drink product={hero} className="absolute -right-16 -top-10 h-60 w-60" />
           <div className="relative max-w-[52%]">
             <p className="text-xs text-cream/60">ซิกเนเจอร์ของร้าน</p>
-            <p className="serif mt-3 text-[30px] font-medium leading-[1.05]">{hero.name}</p>
+            <p className="serif mt-3 text-[30px] font-semibold leading-[1.05]">{hero.name}</p>
             <p className="mt-2 text-sm leading-relaxed text-cream/70">{hero.desc}</p>
           </div>
           <div className="relative mt-8 flex items-center justify-between border-t border-cream/15 pt-4">
@@ -87,7 +87,7 @@ export default function Home() {
       {banners[0] && (
         <button onClick={() => nav('/menu')} className="relative mx-6 mt-4 flex w-[calc(100%-48px)] items-stretch overflow-hidden rounded-2xl bg-clay-soft text-left">
           <span className="flex flex-col justify-center border-r-2 border-dashed border-clay/30 px-5 py-4">
-            <span className="serif text-3xl font-medium leading-none text-clay-dark num">{banners[0].percent}%</span>
+            <span className="serif text-3xl font-semibold leading-none text-clay-dark num">{banners[0].percent}%</span>
             <span className="mt-1 text-[11px] uppercase tracking-caps text-clay-dark/70">off</span>
           </span>
           <span className="flex flex-1 flex-col justify-center px-4">
@@ -102,7 +102,7 @@ export default function Home() {
       {/* แนะนำ */}
       <section className="mt-10">
         <div className="flex items-baseline justify-between px-6">
-          <h2 className="serif text-2xl font-medium">แนะนำวันนี้</h2>
+          <h2 className="serif text-2xl font-semibold">แนะนำวันนี้</h2>
           <button onClick={() => nav('/menu')} className="flex items-center gap-1 text-sm text-espresso-soft">ดูเมนูทั้งหมด <ArrowRight size={14} /></button>
         </div>
         <div className="mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 no-scrollbar">
@@ -121,7 +121,7 @@ export default function Home() {
       {/* บัตรสะสม */}
       <button onClick={() => nav('/rewards')} className="mx-6 mt-10 block w-[calc(100%-48px)] rounded-3xl border border-espresso/10 bg-white p-5 text-left">
         <div className="flex items-baseline justify-between">
-          <p className="serif text-xl font-medium">Mellow Card</p>
+          <p className="serif text-xl font-semibold">Mellow Card</p>
           <p className="text-xs text-espresso-soft num">{state.stamps}/10</p>
         </div>
         <div className="mt-4 flex gap-1.5">

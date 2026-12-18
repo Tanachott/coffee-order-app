@@ -64,7 +64,7 @@ export default function ProductsAdmin() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="serif text-[28px] font-medium">เมนู / ของหมด</h1>
+          <h1 className="serif text-[28px] font-semibold">เมนู / ของหมด</h1>
           {!isOwner && <p className="text-sm text-espresso-soft">กดสวิตช์เมื่อเมนูหรือท็อปปิ้งหมด ลูกค้าจะสั่งไม่ได้ทันที</p>}
         </div>
         <div className="flex gap-2">

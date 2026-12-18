@@ -14,7 +14,9 @@ body {
 @layer components {
   /* หัวข้อเล็กตัวพิมพ์ใหญ่ห่างๆ แบบสิ่งพิมพ์ */
   .eyebrow { @apply text-xs font-medium text-espresso-soft; }
-  .serif { @apply font-display; font-variation-settings: 'SOFT' 50, 'WONK' 0; }
+  .serif { @apply font-display font-semibold tracking-tight; }
+  /* ไม่ใช้ตัวเอียง (ฟอนต์ไทยไม่มีตัวเอียงจริง) */
+  i { font-style: normal; }
   .hairline { @apply border-espresso/10; }
   .num { font-variant-numeric: tabular-nums; }
   /* พื้นกระดาษมีเกรนจางๆ */

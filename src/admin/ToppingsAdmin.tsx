@@ -31,7 +31,7 @@ export default function ToppingsAdmin() {
 
   return (
     <div>
-      <h1 className="serif text-[28px] font-medium">ท็อปปิ้ง / ตัวเลือกเสริม</h1>
+      <h1 className="serif text-[28px] font-semibold">ท็อปปิ้ง / ตัวเลือกเสริม</h1>
       <p className="mt-1 text-sm text-espresso-soft">ปิดสวิตช์ = ท็อปปิ้งนั้นหมด ลูกค้าจะไม่เห็น · เลือกว่าเมนูไหนมีท็อปปิ้งอะไรได้ในหน้า "หมวดหมู่" และ "เมนู"</p>
       <Card className="mt-6 grid grid-cols-[1fr_1.5fr_90px_auto] items-center gap-2">
         <Input placeholder="รหัส เช่น boba" value={draft.id} onChange={(e) => setDraft({ ...draft, id: e.target.value.trim().toLowerCase() })} />

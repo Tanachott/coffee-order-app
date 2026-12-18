@@ -56,7 +56,7 @@ export default function AdminApp() {
     return (
       <Shell>
         <div className="mx-auto max-w-md p-8 text-center">
-          <h1 className="serif text-[28px] font-medium">ยังไม่ได้เชื่อมฐานข้อมูล</h1>
+          <h1 className="serif text-[28px] font-semibold">ยังไม่ได้เชื่อมฐานข้อมูล</h1>
           <p className="mt-2 text-espresso-soft">ตั้งค่า Supabase ตามขั้นตอนใน README (หัวข้อ "ตั้งค่าระบบหลังร้าน") แล้ว deploy ใหม่ หน้านี้จะใช้งานได้</p>
           <Btn className="mt-6" onClick={() => nav('/')}>กลับหน้าร้าน</Btn>
         </div>
@@ -175,7 +175,7 @@ function Login() {
       }}
     >
       <Mark className="h-12 w-12" />
-      <h1 className="serif text-[28px] font-medium">{signup ? 'สมัครบัญชีพนักงาน' : 'เข้าสู่ระบบหลังร้าน'}</h1>
+      <h1 className="serif text-[28px] font-semibold">{signup ? 'สมัครบัญชีพนักงาน' : 'เข้าสู่ระบบหลังร้าน'}</h1>
       <Field label="อีเมล"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></Field>
       <Field label="รหัสผ่าน" hint={signup ? 'อย่างน้อย 6 ตัว' : undefined}><Input type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={signup ? 'new-password' : 'current-password'} /></Field>
       {err && <p className="text-sm text-red-700">{err}</p>}

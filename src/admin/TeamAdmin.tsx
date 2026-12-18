@@ -35,7 +35,7 @@ export default function TeamAdmin() {
 
   return (
     <div>
-      <h1 className="serif text-[28px] font-medium">ทีมงาน</h1>
+      <h1 className="serif text-[28px] font-semibold">ทีมงาน</h1>
       <p className="mt-1 text-sm text-espresso-soft">
         เจ้าของร้าน: ทำได้ทุกอย่าง เห็นยอดขาย · พนักงาน: รับออเดอร์ เปลี่ยนสถานะ ตั้งของหมด เปิด/ปิดสาขา (ไม่เห็นยอดขาย แก้ราคาไม่ได้)
       </p>
